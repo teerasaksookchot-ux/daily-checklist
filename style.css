@@ -84,11 +84,20 @@ textarea{resize:vertical; min-height:76px}
 .dllist{list-style:none; margin:6px 0 0; padding:0}
 .dllist li{display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--line)}
 .dllist li:first-child{border-top:0}
-.dllist .t{flex:1; min-width:0}
+.dlitem{position:relative; padding-left:12px !important}
+.dlitem::before{content:''; position:absolute; left:0; top:10px; bottom:10px; width:4px; border-radius:2px; background:var(--dc)}
+.dllist .t{flex:1; min-width:0; border:0; background:transparent; padding:0; text-align:left; color:var(--text)}
 .dllist .t div{overflow-wrap:anywhere}
-.dllist .when{font-size:13px; color:var(--muted)}
-.cd{font-size:13px; font-weight:600; border-radius:999px; padding:2px 9px; background:var(--surface2); white-space:nowrap}
-.cd.urgent{background:var(--danger-soft); color:var(--danger)}
+.dllist .when{font-size:13px; color:var(--muted); display:inline-flex; align-items:center; gap:4px; flex-wrap:wrap}
+.imp{display:inline-flex; align-items:center; gap:4px; white-space:nowrap}
+.cdot{display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--dc)}
+.cd{font-size:13px; border-radius:999px; padding:2px 9px; background:var(--surface2); white-space:nowrap; color:var(--muted)}
+.cd.near{font-weight:700; color:var(--text); box-shadow:inset 0 0 0 1px var(--text)}
+.cd.over{text-decoration:line-through}
+.colorpick{display:flex; gap:6px}
+.colorpick button{flex:1; min-height:42px; border:1px solid var(--line); background:var(--surface2); border-radius:10px; display:flex; align-items:center; justify-content:center; gap:6px; font-size:14px; padding:0 4px}
+.colorpick i{width:12px; height:12px; border-radius:50%; flex:0 0 auto}
+.colorpick button[aria-checked=true]{border-color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent); font-weight:600}
 .dllist .empty{color:var(--muted); font-size:14px; border:0}
 
 /* day */

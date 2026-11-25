@@ -43,17 +43,18 @@
       <div class="grid" id="grid"></div>
       <div class="legend">
         <span><i style="background:var(--ok)"></i>วงเขียว = ทำไปแล้วกี่ส่วน</span>
-        <span><i class="dl-key"></i>มีกำหนดส่ง</span>
+        <span><i class="dl-key" style="background:#d64545"></i><i class="dl-key" style="background:#e0a526"></i><i class="dl-key" style="background:#3a9a5f"></i>กำหนดการ (สีตามความสำคัญ)</span>
         <span><i style="background:#7cbf6e"></i>จุดสี = อารมณ์</span>
       </div>
     </section>
 
-    <section class="card" aria-label="งานที่มีกำหนดส่ง">
-      <div class="sechead"><h3>งานที่มีกำหนดส่ง</h3><button class="btn small" id="dlAddToggle">+ เพิ่ม</button></div>
+    <section class="card" aria-label="กำหนดการเพิ่มเติม">
+      <div class="sechead"><h3>กำหนดการเพิ่มเติม</h3><button class="btn small" id="dlAddToggle">+ เพิ่ม</button></div>
       <form class="dlform" id="dlForm" hidden autocomplete="off">
-        <input type="text" id="dlTitle" placeholder="ชื่องาน เช่น ส่งรายงานบทที่ 2" aria-label="ชื่องาน">
-        <input type="date" id="dlDate" aria-label="วันกำหนดส่ง">
-        <button class="btn primary" type="submit">บันทึก</button>
+        <input type="text" id="dlTitle" placeholder="เช่น สอบกลางภาค, ส่งรายงาน, นัดหมอ" aria-label="ชื่อกำหนดการ">
+        <input type="date" id="dlDate" aria-label="วันที่">
+        <div class="colorpick" id="dlColors" role="radiogroup" aria-label="ความสำคัญ"></div>
+        <div class="stack"><button class="btn primary" type="submit">บันทึก</button><button class="btn" type="button" id="dlCancel">ยกเลิก</button></div>
       </form>
       <ul class="dllist" id="dlList"></ul>
     </section>

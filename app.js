@@ -38,6 +38,11 @@ const DEFAULTS = {
   6:[T('เรียนมวยพื้นฐาน','exercise','ฝึกท่าพื้นฐานที่บ้าน 10 นาที'), T('เขียน English Journal','english','เขียน 2–3 ประโยค'), T('อ่าน Journal ออกเสียง','english','อ่าน 1 รอบ')],
   0:[T('พักผ่อน ฟื้นฟูร่างกาย','rest',''), T('เช็กอินประจำสัปดาห์','review','ดูสรุปสัปดาห์และหน้าสถิติ'), T('ตรวจโปรเจกต์ + วางแผนสัปดาห์หน้า','project','จดงาน 3 อย่างของสัปดาห์หน้า')]
 };
+const DL_COLORS = {
+  red:{l:'สำคัญมาก', c:'#d64545', rank:3},
+  yellow:{l:'ปานกลาง', c:'#e0a526', rank:2},
+  green:{l:'สบาย ๆ', c:'#3a9a5f', rank:1}
+};
 const WEEK_ORDER = [1,2,3,4,5,6,0];
 const DOW_SHORT = {1:'จ',2:'อ',3:'พ',4:'พฤ',5:'ศ',6:'ส',0:'อา'};
 const DOW_LONG = {1:'จันทร์',2:'อังคาร',3:'พุธ',4:'พฤหัสบดี',5:'ศุกร์',6:'เสาร์',0:'อาทิตย์'};
@@ -80,6 +85,7 @@ function migrate(s){
   GOAL_CATS.forEach(c => { if (typeof s.goals[c] !== 'number') s.goals[c] = DEFAULT_GOALS[c]; });
   if (!Array.isArray(s.flex)) s.flex = [];
   if (!Array.isArray(s.deadlines)) s.deadlines = [];
+  s.deadlines.forEach(x => { if (!DL_COLORS[x.color]) x.color = 'red'; });
   Object.values(s.templates).forEach(l => l.forEach(fix));
   s.flex.forEach(f => { fix(f); if (!(f.perWeek >= 1)) f.perWeek = 3; });
   Object.values(s.days).forEach(d => {
@@ -182,7 +188,11 @@ function renderCalendar(){
   const offset = (new Date(y, m, 1).getDay() + 6) % 7;
   const dim = new Date(y, m + 1, 0).getDate();
   const tk = todayKey();
-  const dlDates = new Set(state.deadlines.filter(x => !x.done).map(x => x.date));
+  const dlTop = {};
+  state.deadlines.filter(x => !x.done).forEach(x => {
+    const cur = dlTop[x.date];
+    if (!cur || DL_COLORS[x.color].rank > DL_COLORS[cur].rank) dlTop[x.date] = x.color;
+  });
   let html = '';
   for (let i = 0; i < offset; i++) html += '<div class="cell empty"></div>';
   for (let d = 1; d <= dim; d++){
@@ -198,8 +208,8 @@ function renderCalendar(){
     let label = `${d} ${calMonth.toLocaleDateString('th-TH', {month: 'long'})}`;
     if (pr) label += ` ทำแล้ว ${pr.done} จาก ${pr.total}`;
     if (mood) label += ` อารมณ์${MOODS[mood - 1].l}`;
-    if (dlDates.has(k)) label += ' มีกำหนดส่ง';
-    const marks = (mood ? `<i style="background:${MOODS[mood - 1].c}"></i>` : '') + (dlDates.has(k) ? '<i class="dl"></i>' : '');
+    if (dlTop[k]) label += ` มีกำหนดการ (${DL_COLORS[dlTop[k]].l})`;
+    const marks = (mood ? `<i style="background:${MOODS[mood - 1].c}"></i>` : '') + (dlTop[k] ? `<i class="dl" style="background:${DL_COLORS[dlTop[k]].c}"></i>` : '');
     html += `<button class="${cls.join(' ')}" data-k="${k}" style="--p:${p}" aria-label="${esc(label)}"><span class="ring"><span>${d}</span></span><span class="marks">${marks}</span></button>`;
   }
   $('#grid').innerHTML = html;
@@ -207,21 +217,22 @@ function renderCalendar(){
 
 function countdown(date){
   const n = dayDiff(todayKey(), date);
-  if (n < 0) return {t: `เลยมา ${-n} วัน`, urgent: true};
-  if (n === 0) return {t: 'วันนี้', urgent: true};
-  if (n === 1) return {t: 'พรุ่งนี้', urgent: true};
-  return {t: `อีก ${n} วัน`, urgent: n <= 3};
+  if (n < 0) return {t: `เลยมา ${-n} วัน`, cls: 'over'};
+  if (n === 0) return {t: 'วันนี้', cls: 'near'};
+  if (n === 1) return {t: 'พรุ่งนี้', cls: 'near'};
+  return {t: `อีก ${n} วัน`, cls: n <= 3 ? 'near' : ''};
 }
 function renderDeadlines(){
-  const list = state.deadlines.filter(x => !x.done).sort((a, b) => a.date.localeCompare(b.date));
+  const list = state.deadlines.filter(x => !x.done).sort((a, b) => a.date.localeCompare(b.date) || DL_COLORS[b.color].rank - DL_COLORS[a.color].rank);
   $('#dlList').innerHTML = list.length ? list.map(x => {
-    const c = countdown(x.date);
-    return `<li data-id="${esc(x.id)}">
-      <button class="check" data-act="dldone" aria-label="ทำเสร็จแล้ว: ${esc(x.title)}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
-      <div class="t"><div>${esc(x.title)}</div><span class="when">${fromKey(x.date).toLocaleDateString('th-TH', {weekday: 'short', day: 'numeric', month: 'short'})}</span></div>
-      <span class="cd ${c.urgent ? 'urgent' : ''}">${c.t}</span>
+    const c = countdown(x.date); const col = DL_COLORS[x.color];
+    return `<li class="dlitem" data-id="${esc(x.id)}" style="--dc:${col.c}">
+      <button class="check" data-act="dldone" aria-label="เสร็จแล้ว: ${esc(x.title)}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+      <button class="t" data-act="dledit" aria-label="แก้ไข ${esc(x.title)}"><div>${esc(x.title)}</div>
+        <span class="when">${fromKey(x.date).toLocaleDateString('th-TH', {weekday: 'short', day: 'numeric', month: 'short'})} · <span class="imp"><i class="cdot"></i>${col.l}</span></span></button>
+      <span class="cd ${c.cls}">${c.t}</span>
       <button class="act" data-act="dldel" aria-label="ลบ ${esc(x.title)}">×</button></li>`;
-  }).join('') : '<li class="empty">ยังไม่มีงานค้าง กด “+ เพิ่ม” เพื่อใส่วันส่งงาน</li>';
+  }).join('') : '<li class="empty">ยังไม่มีกำหนดการ กด “+ เพิ่ม” เพื่อใส่วันสอบ วันส่งงาน หรือนัดหมาย</li>';
 }
 
 function taskHTML(t, st, kind, extra){
@@ -562,22 +573,45 @@ function bindText(sel, field){
 bindText('#note', 'note'); bindText('#reflect', 'reflect');
 
 /* deadlines */
-$('#dlAddToggle').onclick = () => {
-  const f = $('#dlForm'); f.hidden = !f.hidden;
-  if (!f.hidden){ $('#dlDate').value = selected; $('#dlTitle').focus(); }
-};
+let dlEditId = null, dlColor = 'yellow';
+function renderColorPick(){
+  $('#dlColors').innerHTML = Object.entries(DL_COLORS).reverse().map(([k, v]) =>
+    `<button type="button" role="radio" data-c="${k}" aria-checked="${k === dlColor}"><i style="background:${v.c}"></i>${v.l}</button>`).join('');
+}
+function openDlForm(x){
+  dlEditId = x ? x.id : null;
+  dlColor = x ? x.color : 'yellow';
+  $('#dlTitle').value = x ? x.title : '';
+  $('#dlDate').value = x ? x.date : selected;
+  renderColorPick();
+  $('#dlForm').hidden = false;
+  if (!x) $('#dlTitle').focus();
+}
+function closeDlForm(){ $('#dlForm').hidden = true; dlEditId = null; }
+$('#dlAddToggle').onclick = () => { if (!$('#dlForm').hidden && !dlEditId) closeDlForm(); else openDlForm(null); };
+$('#dlCancel').onclick = closeDlForm;
+$('#dlColors').addEventListener('click', e => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  dlColor = b.dataset.c; renderColorPick();
+});
 $('#dlForm').addEventListener('submit', e => {
   e.preventDefault();
   const title = $('#dlTitle').value.trim(); const date = $('#dlDate').value;
   if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-  commit(null, () => { state.deadlines.push({id: uid(), title, date, done: false}); });
-  $('#dlTitle').value = ''; $('#dlForm').hidden = true;
+  const id = dlEditId, color = dlColor;
+  commit(id ? 'แก้ไขกำหนดการแล้ว' : null, () => {
+    if (id){ const x = state.deadlines.find(y => y.id === id); if (x) Object.assign(x, {title, date, color}); }
+    else state.deadlines.push({id: uid(), title, date, color, done: false});
+  });
+  closeDlForm();
 });
 $('#dlList').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const id = b.closest('li').dataset.id; const x = state.deadlines.find(y => y.id === id); if (!x) return;
-  if (b.dataset.act === 'dldone') commit(`ส่งแล้ว: ${x.title} 🎉`, () => { state.deadlines.find(y => y.id === id).done = true; });
+  if (b.dataset.act === 'dledit') return openDlForm(x);
+  if (b.dataset.act === 'dldone') commit(`เสร็จแล้ว: ${x.title} 🎉`, () => { state.deadlines.find(y => y.id === id).done = true; });
   else commit(`ลบ “${x.title}” แล้ว`, () => { state.deadlines = state.deadlines.filter(y => y.id !== id); });
+  if (dlEditId === id) closeDlForm();
 });
 
 /* ================= task editor ================= */
