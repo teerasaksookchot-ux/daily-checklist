@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>เช็กลิสต์ประจำวัน</title>
+<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151716" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="เช็กลิสต์">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --bg:#f6f5f1; --surface:#ffffff; --surface2:#efede7; --text:#1d201f; --muted:#6b706d;
+  --line:#e2dfd7; --accent:#2f6f5e; --accent-soft:#dcebe5; --ok:#2f8a5f; --ok-text:#ffffff;
+  --min:#b97c0a; --min-soft:#f8ecd2; --track:#e6e3db; --danger:#c0392b;
+  --radius:16px;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#151716; --surface:#1f2221; --surface2:#2a2e2c; --text:#eceeed; --muted:#9aa19d;
+    --line:#323735; --accent:#6cc3a6; --accent-soft:#1f3a32; --ok:#4cc08a; --ok-text:#0f1a15;
+    --min:#e7b14a; --min-soft:#3b2f15; --track:#323735; --danger:#e57366;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,"Sukhumvit Set","Noto Sans Thai",system-ui,"Segoe UI",sans-serif;
+  font-size:16px; line-height:1.45;
+  padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 16px)
+          calc(env(safe-area-inset-bottom) + 32px) calc(env(safe-area-inset-left) + 16px);
+  -webkit-tap-highlight-color:transparent;
+}
+.wrap{max-width:520px; margin:0 auto}
+button,input,select,textarea{font:inherit; color:inherit}
+button{cursor:pointer}
+.card{background:var(--surface); border-radius:var(--radius); padding:14px; margin-bottom:12px; border:1px solid var(--line)}
+.warn{background:var(--min-soft); color:var(--text); border-color:var(--min); font-size:14px}
+
+/* top bar */
+.top{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px}
+.top h1{font-size:22px; margin:0; letter-spacing:-.01em}
+.btn{border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:8px 14px; min-height:40px}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:var(--surface)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--danger)}
+.icon-btn{width:40px; height:40px; padding:0; border-radius:50%; border:1px solid var(--line); background:var(--surface); display:inline-grid; place-items:center}
+.icon-btn svg{width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+
+/* calendar */
+.calhead{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px}
+.calhead strong{font-size:17px}
+.calnav{display:flex; gap:6px; align-items:center}
+.dow,.grid{display:grid; grid-template-columns:repeat(7,1fr); gap:2px; text-align:center}
+.dow span{font-size:12px; color:var(--muted); padding:2px 0 6px}
+.cell{border:0; background:transparent; padding:3px 0; display:grid; place-items:center; border-radius:12px; min-height:44px}
+.cell.empty{pointer-events:none}
+.ring{width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
+  background:conic-gradient(var(--ok) calc(var(--p) * 1%), var(--track) 0)}
+.ring span{width:31px; height:31px; border-radius:50%; background:var(--surface); display:grid; place-items:center; font-size:14px; font-variant-numeric:tabular-nums}
+.cell.future .ring{background:transparent}
+.cell.future .ring span{color:var(--muted)}
+.cell.full .ring span{background:var(--ok); color:var(--ok-text); font-weight:600}
+.cell.today .ring span{font-weight:700; color:var(--accent)}
+.cell.full.today .ring span{color:var(--ok-text)}
+.cell.sel{background:var(--accent-soft)}
+.cell.sel .ring span{outline:2px solid var(--accent); outline-offset:1px}
+.legend{display:flex; gap:12px; font-size:12px; color:var(--muted); margin-top:8px; flex-wrap:wrap}
+.legend i{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; vertical-align:-1px}
+
+/* day */
+.dayhead{display:flex; align-items:baseline; justify-content:space-between; gap:8px}
+.dayhead h2{font-size:18px; margin:0}
+.rel{font-size:12px; color:var(--accent); background:var(--accent-soft); border-radius:999px; padding:2px 8px; margin-left:6px; vertical-align:2px}
+.count{font-variant-numeric:tabular-nums; color:var(--muted); font-size:15px}
+.bar{height:6px; background:var(--track); border-radius:999px; overflow:hidden; margin:10px 0 4px}
+.bar > div{height:100%; background:var(--ok); border-radius:999px; transition:width .25s}
+ul.tasks{list-style:none; margin:6px 0 0; padding:0}
+.task{display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-top:1px solid var(--line)}
+.task:first-child{border-top:0}
+.check{flex:0 0 auto; width:30px; height:30px; border-radius:50%; border:2px solid var(--line); background:transparent; display:grid; place-items:center; padding:0; margin-top:1px}
+.check svg{width:18px; height:18px; stroke:transparent; fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round}
+.task.full .check{background:var(--ok); border-color:var(--ok)}
+.task.full .check svg{stroke:var(--ok-text)}
+.task.min .check{background:var(--min-soft); border-color:var(--min)}
+.task.min .check svg{stroke:var(--min)}
+.task.full .title{color:var(--muted); text-decoration:line-through; text-decoration-color:var(--muted)}
+.body{flex:1; min-width:0}
+.title{font-size:16px; overflow-wrap:anywhere}
+.meta{display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; align-items:center}
+.chip{font-size:12px; color:var(--muted); display:inline-flex; align-items:center; gap:5px}
+.chip i{width:8px; height:8px; border-radius:50%; display:inline-block}
+.badge{font-size:12px; color:var(--min); background:var(--min-soft); border-radius:999px; padding:1px 8px}
+.minbtn{display:block; margin-top:6px; border:1px dashed var(--line); background:transparent; border-radius:10px; padding:6px 10px; font-size:13px; color:var(--muted); text-align:left}
+.task.min .minbtn{border-color:var(--min); color:var(--min)}
+.del{flex:0 0 auto; width:32px; height:32px; border:0; background:transparent; color:var(--muted); font-size:20px; line-height:1; border-radius:50%}
+.emptymsg{color:var(--muted); padding:10px 0; font-size:14px}
+.add{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+.add input{flex:1 1 100%; min-width:0}
+.add select{flex:1 1 auto}
+input[type=text],select,textarea{background:var(--surface2); border:1px solid var(--line); border-radius:10px; padding:9px 10px; min-height:40px; width:100%}
+textarea{resize:vertical; min-height:72px}
+.add select{width:auto; flex:0 0 auto}
+label.lbl{display:block; font-size:14px; color:var(--muted); margin:12px 0 6px}
+.hint{font-size:13px; color:var(--muted); margin:6px 0 0}
+
+/* week */
+.weekhead{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px}
+.weekhead h3{font-size:16px; margin:0}
+.weekhead span{font-size:13px; color:var(--muted)}
+.goal{display:grid; grid-template-columns:1fr 90px 44px; gap:10px; align-items:center; padding:7px 0; font-size:14px}
+.goal .meter{height:8px; background:var(--track); border-radius:999px; overflow:hidden}
+.goal .meter > div{height:100%; border-radius:999px; background:var(--accent)}
+.goal.met .meter > div{background:var(--ok)}
+.goal b{font-weight:600; text-align:right; font-variant-numeric:tabular-nums}
+.goal.met b{color:var(--ok)}
+.dots{display:flex; gap:6px; margin-top:10px; align-items:center; font-size:13px; color:var(--muted); flex-wrap:wrap}
+.dots i{width:12px; height:12px; border-radius:50%; background:var(--track); display:inline-block}
+.dots i.on{background:var(--ok)}
+
+/* settings sheet */
+.overlay{position:fixed; inset:0; background:rgba(0,0,0,.4); display:flex; align-items:flex-end; justify-content:center; z-index:10}
+.overlay[hidden]{display:none}
+.sheet{background:var(--bg); width:100%; max-width:560px; max-height:92vh; overflow:auto; border-radius:20px 20px 0 0;
+  padding:16px 16px calc(env(safe-area-inset-bottom) + 24px); -webkit-overflow-scrolling:touch}
+.sheet h2{font-size:18px; margin:0}
+.sheet h3{font-size:15px; margin:20px 0 8px}
+.tabs{display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin:12px 0}
+.tabs button{border:1px solid var(--line); background:var(--surface); border-radius:10px; min-height:40px; padding:0}
+.tabs button[aria-selected=true]{background:var(--accent); border-color:var(--accent); color:var(--surface)}
+.tpl{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px; display:grid; gap:6px}
+.tpl .row{display:flex; gap:6px}
+.tpl .row select{flex:1}
+.stack{display:flex; gap:8px; flex-wrap:wrap}
+.visually-hidden{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>เช็กลิสต์ประจำวัน</h1>
+    <div class="stack">
+      <button class="btn" id="todayBtn">วันนี้</button>
+      <button class="icon-btn" id="openSettings" aria-label="แก้ตารางและตั้งค่า">
+        <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="card warn" id="warn" hidden>บันทึกข้อมูลไม่ได้ (เบราว์เซอร์อาจอยู่ในโหมดส่วนตัว) — สิ่งที่ติ๊กจะหายเมื่อปิดหน้า</div>
+
+  <section class="card" aria-label="ปฏิทิน">
+    <div class="calhead">
+      <strong id="monthLabel"></strong>
+      <div class="calnav">
+        <button class="icon-btn" id="prevM" aria-label="เดือนก่อน"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button class="icon-btn" id="nextM" aria-label="เดือนถัดไป"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+    </div>
+    <div class="dow"><span>จ</span><span>อ</span><span>พ</span><span>พฤ</span><span>ศ</span><span>ส</span><span>อา</span></div>
+    <div class="grid" id="grid"></div>
+    <div class="legend"><span><i style="background:var(--ok)"></i>วงเขียว = สัดส่วนที่ทำแล้ว</span><span><i style="background:var(--accent-soft);outline:2px solid var(--accent)"></i>วันที่เลือก</span></div>
+  </section>
+
+  <section class="card" aria-label="รายการของวันที่เลือก">
+    <div class="dayhead">
+      <h2><span id="dayTitle"></span><span class="rel" id="relDay" hidden></span></h2>
+      <span class="count" id="dayCount"></span>
+    </div>
+    <div class="bar"><div id="dayBar"></div></div>
+    <ul class="tasks" id="tasks"></ul>
+    <form class="add" id="addForm" autocomplete="off">
+      <label class="visually-hidden" for="addTitle">เพิ่มรายการเฉพาะวันนี้</label>
+      <input type="text" id="addTitle" placeholder="+ เพิ่มรายการเฉพาะวันนี้" enterkeyhint="done">
+      <select id="addCat" aria-label="หมวด"></select>
+      <button class="btn primary" type="submit">เพิ่ม</button>
+    </form>
+    <p class="hint">แตะวงกลม = ทำเต็ม · แตะปุ่ม “ขั้นต่ำ” = วันยุ่ง ทำฉบับสั้นก็นับว่ากลับมาทำแล้ว</p>
+
+    <label class="lbl" for="note">บันทึกวันนี้ (อารมณ์ / สิ่งที่เรียนรู้ / EQ)</label>
+    <textarea id="note" placeholder="เกิดอะไรขึ้น · รู้สึกอย่างไร · ข้อเท็จจริงคืออะไร · ครั้งหน้าจะตอบสนองอย่างไร"></textarea>
+
+    <div id="reflectWrap" hidden>
+      <label class="lbl" for="reflect">เช็กอินวันอาทิตย์: กิจกรรมไหนหนักเกินไป และสัปดาห์หน้าจะปรับอย่างไร?</label>
+      <textarea id="reflect"></textarea>
+    </div>
+  </section>
+
+  <section class="card" aria-label="สรุปสัปดาห์">
+    <div class="weekhead"><h3>สรุปสัปดาห์นี้</h3><span id="weekRange"></span></div>
+    <div id="goals"></div>
+    <div class="dots" id="activeDots"></div>
+  </section>
+</div>
+
+<div class="overlay" id="settings" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="top">
+      <h2 id="setTitle">แก้ตารางประจำสัปดาห์</h2>
+      <button class="btn" id="closeSettings">เสร็จ</button>
+    </div>
+    <p class="hint">การแก้ตรงนี้มีผลกับวันที่ยังไม่เคยติ๊ก วันที่บันทึกไปแล้วจะไม่เปลี่ยน (กดปุ่มด้านล่างเพื่ออัปเดตวันที่เลือก)</p>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div id="tplList"></div>
+    <div class="stack">
+      <button class="btn" id="addTpl">+ เพิ่มรายการ</button>
+      <button class="btn ghost" id="applyTpl">อัปเดตวันที่เลือกให้ตรงตาราง</button>
+    </div>
+
+    <h3>สำรองข้อมูล</h3>
+    <p class="hint">ข้อมูลเก็บอยู่ในเครื่องนี้เท่านั้น แนะนำให้ส่งออกเก็บไว้ในแอป Files เดือนละครั้ง</p>
+    <div class="stack" style="margin-top:8px">
+      <button class="btn" id="exportBtn">ส่งออกไฟล์สำรอง</button>
+      <button class="btn" id="importBtn">นำเข้าไฟล์สำรอง</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+
+    <h3>รีเซ็ต</h3>
+    <button class="btn danger" id="resetTpl">คืนค่าตารางเริ่มต้น</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const KEY = 'dailyChecklist.v1';
+const $ = s => document.querySelector(s);
+
+const CATS = {
+  exercise:{label:'ออกกำลังกาย', color:'#e07a3f'},
+  english:{label:'อังกฤษ', color:'#3d7dd8'},
+  chinese:{label:'จีน', color:'#d64545'},
+  speaking:{label:'ฝึกพูด', color:'#8a5cd1'},
+  think:{label:'CT / EQ', color:'#1f9e8f'},
+  project:{label:'โปรเจกต์', color:'#6b7b8a'},
+  review:{label:'ทบทวน', color:'#b08a2e'},
+  rest:{label:'พัก', color:'#7fa35a'},
+  other:{label:'อื่น ๆ', color:'#8b8f8c'}
+};
+const GOALS = [
+  {cat:'exercise', goal:3, label:'ออกกำลังกาย / มวย'},
+  {cat:'english',  goal:2, label:'English Journal'},
+  {cat:'chinese',  goal:2, label:'ภาษาจีน (เป้า 2–3)'},
+  {cat:'speaking', goal:1, label:'ฝึกพูด'},
+  {cat:'think',    goal:1, label:'Critical Thinking / EQ'}
+];
+const T = (title, cat, min) => ({title, cat, min: min || ''});
+const DEFAULTS = {
+  1:[T('ออกกำลังกาย','exercise','เดินเร็ว / ยืดเหยียด 10 นาที'), T('เขียน English Journal','english','เขียน 2–3 ประโยค'), T('อ่าน Journal ออกเสียง','english','อ่าน 1 รอบ')],
+  2:[T('โปรเจกต์มหาวิทยาลัย 60–90 นาที','project','ทำ 25 นาที'), T('ภาษาจีน 15 นาที','chinese','ทบทวนคำศัพท์ 5 นาที')],
+  3:[T('ออกกำลังกาย','exercise','เดินเร็ว / ยืดเหยียด 10 นาที'), T('ภาษาจีน 15 นาที','chinese','ทบทวนคำศัพท์ 5 นาที')],
+  4:[T('โปรเจกต์มหาวิทยาลัย 60–90 นาที','project','ทำ 25 นาที'), T('ฝึกพูด 10–15 นาที','speaking','เล่าเรื่องจาก Journal 1 นาที')],
+  5:[T('ภาษาจีน 15 นาที','chinese','ทบทวนคำศัพท์ 5 นาที'), T('Critical Thinking หรือ EQ 10 นาที','think','ตอบคำถาม 1 ข้อ หรือบันทึกอารมณ์ 1 เหตุการณ์')],
+  6:[T('เรียนมวยพื้นฐาน','exercise','ฝึกท่าพื้นฐานที่บ้าน 10 นาที'), T('เขียน English Journal','english','เขียน 2–3 ประโยค'), T('อ่าน Journal ออกเสียง','english','อ่าน 1 รอบ')],
+  0:[T('พักผ่อน ฟื้นฟูร่างกาย','rest',''), T('เช็กอินประจำสัปดาห์','review','ดูสรุปสัปดาห์ด้านล่าง'), T('ตรวจโปรเจกต์ + วางแผนสัปดาห์หน้า','project','จดงาน 3 อย่างของสัปดาห์หน้า')]
+};
+const WEEK_ORDER = [1,2,3,4,5,6,0];
+const DOW_SHORT = {1:'จ',2:'อ',3:'พ',4:'พฤ',5:'ศ',6:'ส',0:'อา'};
+
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fromKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const todayKey = () => keyOf(new Date());
+const clone = o => JSON.parse(JSON.stringify(o));
+
+function defaultTemplates(){
+  const o = {};
+  for (let d = 0; d < 7; d++) o[d] = DEFAULTS[d].map(t => ({id: uid(), ...t}));
+  return o;
+}
+function valid(s){
+  return s && typeof s === 'object' && s.templates && s.days && typeof s.days === 'object' &&
+    [0,1,2,3,4,5,6].every(d => Array.isArray(s.templates[d]));
+}
+function load(){
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) { const s = JSON.parse(raw); if (valid(s)) return s; }
+  } catch (e) {}
+  return {v: 1, templates: defaultTemplates(), days: {}};
+}
+let state = load();
+function save(){
+  let ok = true;
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { ok = false; }
+  $('#warn').hidden = ok;
+}
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+
+/* ---------- day data ---------- */
+function peekDay(k){
+  return state.days[k] || {tasks: clone(state.templates[fromKey(k).getDay()]), status: {}, note: '', reflect: ''};
+}
+function editDay(k){
+  if (!state.days[k]) state.days[k] = peekDay(k);
+  return state.days[k];
+}
+function progress(k){
+  const d = state.days[k];
+  if (!d || !d.tasks.length) return null;
+  const done = d.tasks.filter(t => d.status[t.id]).length;
+  return {done, total: d.tasks.length};
+}
+
+/* ---------- view state ---------- */
+let selected = todayKey();
+let view = (() => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), 1); })();
+let tplDay = new Date().getDay();
+
+function renderCalendar(){
+  const y = view.getFullYear(), m = view.getMonth();
+  $('#monthLabel').textContent = view.toLocaleDateString('th-TH', {month: 'long', year: 'numeric'});
+  const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+  const dim = new Date(y, m + 1, 0).getDate();
+  const tk = todayKey();
+  let html = '';
+  for (let i = 0; i < offset; i++) html += '<div class="cell empty"></div>';
+  for (let d = 1; d <= dim; d++){
+    const k = keyOf(new Date(y, m, d));
+    const pr = progress(k);
+    const p = pr ? Math.round(pr.done / pr.total * 100) : 0;
+    const cls = ['cell'];
+    if (k === tk) cls.push('today');
+    if (k === selected) cls.push('sel');
+    if (pr && pr.done === pr.total) cls.push('full');
+    if (k > tk) cls.push('future');
+    const label = `${d} ${view.toLocaleDateString('th-TH', {month: 'long'})}` + (pr ? ` ทำแล้ว ${pr.done} จาก ${pr.total}` : '');
+    html += `<button class="${cls.join(' ')}" data-k="${k}" style="--p:${p}" aria-label="${esc(label)}"><span class="ring"><span>${d}</span></span></button>`;
+  }
+  $('#grid').innerHTML = html;
+}
+
+function taskHTML(t, st){
+  const c = CATS[t.cat] || CATS.other;
+  const minBtn = t.min
+    ? `<button class="minbtn" data-act="min">${st === 'min' ? '↺ ยกเลิก “ขั้นต่ำ”' : 'ขั้นต่ำ: ' + esc(t.min)}</button>`
+    : '';
+  return `<li class="task ${st || ''}" data-id="${esc(t.id)}">
+    <button class="check" data-act="toggle" aria-pressed="${st ? 'true' : 'false'}" aria-label="${esc(t.title)}">
+      <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+    <div class="body">
+      <div class="title">${esc(t.title)}</div>
+      <div class="meta"><span class="chip"><i style="background:${c.color}"></i>${c.label}</span>${st === 'min' ? '<span class="badge">ทำขั้นต่ำแล้ว</span>' : ''}</div>
+      ${minBtn}
+    </div>
+    <button class="del" data-act="del" aria-label="ลบ ${esc(t.title)} ออกจากวันนี้">×</button>
+  </li>`;
+}
+
+function relLabel(k){
+  const t = fromKey(todayKey()), d = fromKey(k);
+  const diff = Math.round((d - t) / 86400000);
+  return {0: 'วันนี้', [-1]: 'เมื่อวาน', 1: 'พรุ่งนี้'}[diff] || '';
+}
+
+function renderDay(){
+  const date = fromKey(selected);
+  const d = peekDay(selected);
+  $('#dayTitle').textContent = date.toLocaleDateString('th-TH', {weekday: 'long', day: 'numeric', month: 'long'});
+  const rel = relLabel(selected);
+  $('#relDay').hidden = !rel; $('#relDay').textContent = rel;
+  const done = d.tasks.filter(t => d.status[t.id]).length;
+  $('#dayCount').textContent = `${done}/${d.tasks.length}`;
+  $('#dayBar').style.width = (d.tasks.length ? done / d.tasks.length * 100 : 0) + '%';
+  $('#tasks').innerHTML = d.tasks.length
+    ? d.tasks.map(t => taskHTML(t, d.status[t.id])).join('')
+    : '<li class="emptymsg">ยังไม่มีรายการ เพิ่มด้านล่างได้เลย</li>';
+  if (document.activeElement !== $('#note')) $('#note').value = d.note || '';
+  const sun = date.getDay() === 0;
+  $('#reflectWrap').hidden = !sun;
+  if (document.activeElement !== $('#reflect')) $('#reflect').value = d.reflect || '';
+}
+
+function renderWeek(){
+  const date = fromKey(selected);
+  const mon = new Date(date); mon.setDate(date.getDate() - (date.getDay() + 6) % 7);
+  const keys = [];
+  for (let i = 0; i < 7; i++){ const x = new Date(mon); x.setDate(mon.getDate() + i); keys.push(keyOf(x)); }
+  const sun = fromKey(keys[6]);
+  const fmt = x => x.toLocaleDateString('th-TH', {day: 'numeric', month: 'short'});
+  $('#weekRange').textContent = `${fmt(mon)} – ${fmt(sun)}`;
+  const counts = {}; const active = [];
+  keys.forEach(k => {
+    const d = state.days[k]; const cats = new Set(); let any = false;
+    if (d) d.tasks.forEach(t => { if (d.status[t.id]) { any = true; cats.add(t.cat); } });
+    active.push(any);
+    cats.forEach(c => counts[c] = (counts[c] || 0) + 1);
+  });
+  $('#goals').innerHTML = GOALS.map(g => {
+    const n = counts[g.cat] || 0; const met = n >= g.goal;
+    return `<div class="goal ${met ? 'met' : ''}"><span>${g.label}</span>
+      <div class="meter" role="img" aria-label="${n} จาก ${g.goal}"><div style="width:${Math.min(n / g.goal, 1) * 100}%"></div></div>
+      <b>${n}/${g.goal}</b></div>`;
+  }).join('');
+  const nActive = active.filter(Boolean).length;
+  $('#activeDots').innerHTML = `<span>ลงมือทำอย่างน้อย 1 อย่าง: <b>${nActive}/7</b> วัน</span>` +
+    keys.map((k, i) => `<i class="${active[i] ? 'on' : ''}" title="${DOW_SHORT[WEEK_ORDER[i]]}"></i>`).join('');
+}
+
+function renderAll(){ renderCalendar(); renderDay(); renderWeek(); }
+
+/* ---------- events: calendar ---------- */
+$('#grid').addEventListener('click', e => {
+  const b = e.target.closest('.cell[data-k]'); if (!b) return;
+  selected = b.dataset.k; renderAll();
+});
+$('#prevM').onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); renderCalendar(); };
+$('#nextM').onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); renderCalendar(); };
+$('#todayBtn').onclick = () => {
+  const t = new Date(); selected = keyOf(t); view = new Date(t.getFullYear(), t.getMonth(), 1); renderAll();
+};
+
+/* ---------- events: tasks ---------- */
+$('#tasks').addEventListener('click', e => {
+  const btn = e.target.closest('[data-act]'); if (!btn) return;
+  const id = btn.closest('.task').dataset.id;
+  const d = editDay(selected);
+  const st = d.status[id];
+  if (btn.dataset.act === 'toggle'){
+    if (st === 'full') delete d.status[id]; else d.status[id] = 'full';
+  } else if (btn.dataset.act === 'min'){
+    if (st === 'min') delete d.status[id]; else d.status[id] = 'min';
+  } else if (btn.dataset.act === 'del'){
+    const t = d.tasks.find(x => x.id === id);
+    if (!t || !confirm(`ลบ “${t.title}” ออกจากวันนี้? (ตารางประจำสัปดาห์ไม่เปลี่ยน)`)) return;
+    d.tasks = d.tasks.filter(x => x.id !== id); delete d.status[id];
+  }
+  save(); renderAll();
+});
+$('#addCat').innerHTML = Object.entries(CATS).map(([k, c]) => `<option value="${k}" ${k === 'other' ? 'selected' : ''}>${c.label}</option>`).join('');
+$('#addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const title = $('#addTitle').value.trim(); if (!title) return;
+  editDay(selected).tasks.push({id: uid(), title, cat: $('#addCat').value, min: ''});
+  $('#addTitle').value = ''; save(); renderAll();
+});
+let noteTimer;
+function bindText(sel, field){
+  $(sel).addEventListener('input', () => {
+    clearTimeout(noteTimer);
+    const k = selected, v = $(sel).value;
+    noteTimer = setTimeout(() => { editDay(k)[field] = v; save(); }, 350);
+  });
+  $(sel).addEventListener('blur', () => { clearTimeout(noteTimer); const v = $(sel).value; if (v !== (peekDay(selected)[field] || '')) { editDay(selected)[field] = v; save(); } });
+}
+bindText('#note', 'note'); bindText('#reflect', 'reflect');
+
+/* ---------- settings ---------- */
+function renderSettings(){
+  $('#tabs').innerHTML = WEEK_ORDER.map(d => `<button role="tab" data-d="${d}" aria-selected="${d === tplDay}">${DOW_SHORT[d]}</button>`).join('');
+  const list = state.templates[tplDay];
+  const opts = cur => Object.entries(CATS).map(([k, c]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${c.label}</option>`).join('');
+  $('#tplList').innerHTML = list.length ? list.map(t => `<div class="tpl" data-id="${esc(t.id)}">
+      <input type="text" data-f="title" value="${esc(t.title)}" aria-label="ชื่อรายการ" placeholder="ชื่อรายการ">
+      <input type="text" data-f="min" value="${esc(t.min || '')}" aria-label="ฉบับขั้นต่ำ" placeholder="ฉบับขั้นต่ำ (วันยุ่ง) เช่น 5 นาที">
+      <div class="row"><select data-f="cat" aria-label="หมวด">${opts(t.cat)}</select>
+      <button class="btn danger" data-act="rm">ลบ</button></div></div>`).join('')
+    : '<p class="hint">วันนี้ยังไม่มีรายการ</p>';
+}
+$('#openSettings').onclick = () => { tplDay = fromKey(selected).getDay(); renderSettings(); $('#settings').hidden = false; document.body.style.overflow = 'hidden'; };
+function closeSettings(){ $('#settings').hidden = true; document.body.style.overflow = ''; renderAll(); }
+$('#closeSettings').onclick = closeSettings;
+$('#settings').addEventListener('click', e => { if (e.target.id === 'settings') closeSettings(); });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; tplDay = Number(b.dataset.d); renderSettings(); });
+$('#tplList').addEventListener('change', e => {
+  const f = e.target.dataset.f; if (!f) return;
+  const t = state.templates[tplDay].find(x => x.id === e.target.closest('.tpl').dataset.id);
+  if (!t) return;
+  t[f] = f === 'cat' ? e.target.value : e.target.value.trim();
+  save();
+});
+$('#tplList').addEventListener('click', e => {
+  if (e.target.dataset.act !== 'rm') return;
+  const id = e.target.closest('.tpl').dataset.id;
+  state.templates[tplDay] = state.templates[tplDay].filter(x => x.id !== id);
+  save(); renderSettings();
+});
+$('#addTpl').onclick = () => {
+  state.templates[tplDay].push({id: uid(), title: 'รายการใหม่', cat: 'other', min: ''});
+  save(); renderSettings();
+  const inputs = document.querySelectorAll('#tplList input[data-f=title]');
+  const last = inputs[inputs.length - 1]; if (last) { last.focus(); last.select(); }
+};
+$('#applyTpl').onclick = () => {
+  const date = fromKey(selected);
+  const label = date.toLocaleDateString('th-TH', {weekday: 'long', day: 'numeric', month: 'short'});
+  if (!confirm(`ใช้ตารางของวัน${date.toLocaleDateString('th-TH', {weekday: 'long'})}กับ ${label}? รายการที่ติ๊กไว้และรายการเพิ่มเองจะยังอยู่`)) return;
+  const d = editDay(selected);
+  const tpl = clone(state.templates[date.getDay()]);
+  const tplIds = new Set(tpl.map(t => t.id));
+  const allTplIds = new Set(Object.values(state.templates).flat().map(t => t.id));
+  const extras = d.tasks.filter(t => !tplIds.has(t.id) && (!allTplIds.has(t.id) || d.status[t.id]));
+  d.tasks = tpl.concat(extras);
+  Object.keys(d.status).forEach(id => { if (!d.tasks.some(t => t.id === id)) delete d.status[id]; });
+  save(); closeSettings();
+};
+$('#resetTpl').onclick = () => {
+  if (!confirm('คืนค่าตารางประจำสัปดาห์เป็นค่าเริ่มต้น? (ประวัติการติ๊กยังอยู่)')) return;
+  state.templates = defaultTemplates(); save(); renderSettings();
+};
+$('#exportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify(state, null, 1)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `checklist-backup-${todayKey()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$('#importBtn').onclick = () => $('#importFile').click();
+$('#importFile').onchange = e => {
+  const file = e.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const s = JSON.parse(r.result);
+      if (!valid(s)) throw new Error('bad');
+      if (!confirm(`นำเข้าข้อมูล ${Object.keys(s.days).length} วัน? ข้อมูลปัจจุบันจะถูกแทนที่`)) return;
+      state = s; save(); closeSettings();
+    } catch (err) { alert('ไฟล์นี้ไม่ใช่ไฟล์สำรองของเช็กลิสต์'); }
+    finally { e.target.value = ''; }
+  };
+  r.readAsText(file);
+};
+
+/* ---------- day rollover ---------- */
+let lastToday = todayKey();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  const t = todayKey();
+  if (t !== lastToday){
+    if (selected === lastToday){ selected = t; const d = new Date(); view = new Date(d.getFullYear(), d.getMonth(), 1); }
+    lastToday = t;
+  }
+  renderAll();
+});
+
+renderAll();
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+})();
+</script>
+</body>
+</html>
