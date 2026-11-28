@@ -40,20 +40,21 @@ const DEFAULTS = {
 };
 const MMIT_SUBS = ['รอบ 1 (~50 นาที)', 'รอบ 2 (~50 นาที)', 'รอบ 3 (~50 นาที ถ้าไหว)'];
 const PRESETS = [{
-  id: 'dec-2026',
+  id: 'dec-2026-v2',
+  replaces: 'dec-2026',
   until: '2026-12-31',
   title: 'แผนธันวาคม: โปรเจกต์ MMIT มาก่อน',
   points: [
     'ออกกำลังกาย จันทร์ / พุธ / เสาร์ (เสาร์ = มวย)',
-    'โปรเจกต์ MMIT พุธ / พฤหัส / ศุกร์ หลังเลิกงาน 2–3 ชม.',
-    'จันทร์–อังคารงานหนัก เหลือแค่เรื่องเล็ก',
+    'โปรเจกต์ MMIT อังคาร / พฤหัส / ศุกร์ หลังเลิกงาน 2–3 ชม.',
+    'จันทร์งานหนัก เหลือแค่ออกกำลังกาย + Journal · พุธเบาลง: ออกกำลังกาย + จีน',
     'Journal อังกฤษ จันทร์ + เสาร์ · Journal จีน พฤหัส',
     'เพิ่มกำหนดการ: ข้อสอบ TOEIC ฉบับฝึก 6 ธ.ค. · สมัครสอบ 13 ธ.ค. · ส่ง MMIT 31 ธ.ค. · สอบ TOEIC ~27 ก.พ.'
   ],
   templates: {
     1:[T('ออกกำลังกาย','exercise','เดินเร็ว / ยืดเหยียด 10 นาที'), T('เขียน English Journal + อ่านออกเสียง','english','เขียน 2–3 ประโยค')],
-    2:[T('ภาษาจีน 15 นาที','chinese','ทวนแฟลชการ์ด 5 นาที',15,CN_SUBS)],
-    3:[T('ออกกำลังกาย','exercise','เดินเร็ว / ยืดเหยียด 10 นาที'), T('โปรเจกต์ MMIT 2–3 ชม.','project','ทำ 1 รอบ 25 นาที',0,MMIT_SUBS)],
+    2:[T('โปรเจกต์ MMIT 2–3 ชม.','project','ทำ 1 รอบ 25 นาที',0,MMIT_SUBS)],
+    3:[T('ออกกำลังกาย','exercise','เดินเร็ว / ยืดเหยียด 10 นาที'), T('ภาษาจีน 15 นาที','chinese','ทวนแฟลชการ์ด 5 นาที',15,CN_SUBS)],
     4:[T('โปรเจกต์ MMIT 2–3 ชม.','project','ทำ 1 รอบ 25 นาที',0,MMIT_SUBS), T('Journal ภาษาจีน 3–5 ประโยค + อ่านออกเสียง','chinese','เขียน 1–2 ประโยค')],
     5:[T('โปรเจกต์ MMIT 2–3 ชม.','project','ทำ 1 รอบ 25 นาที',0,MMIT_SUBS), T('ภาษาจีน 15 นาที','chinese','ทวนแฟลชการ์ด 5 นาที',15,CN_SUBS)],
     6:[T('เรียนมวยพื้นฐาน','exercise','ฝึกท่าพื้นฐานที่บ้าน 10 นาที'), T('เขียน English Journal + อ่านออกเสียง','english','เขียน 2–3 ประโยค')],
@@ -535,7 +536,9 @@ function renderPresetBanner(){
   const el = $('#presetBanner');
   el.hidden = !p;
   if (!p) return;
-  el.innerHTML = `<h3>มีแผนใหม่: ${esc(p.title)}</h3>
+  const isUpdate = p.replaces && state.presets[p.replaces] === 'applied';
+  el.innerHTML = `<h3>${isUpdate ? 'อัปเดตแผน' : 'มีแผนใหม่'}: ${esc(p.title)}</h3>
+    ${isUpdate ? '<p class="hint" style="margin-top:4px">ฉบับแก้: ย้ายโปรเจกต์จากพุธมาอังคาร</p>' : ''}
     <ul>${p.points.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
     <p class="hint">จะแทนตารางประจำสัปดาห์เดิม รายการที่ติ๊กไปแล้วยังอยู่ และกด “เลิกทำ” ได้ถ้าเปลี่ยนใจ</p>
     <div class="stack" style="margin-top:10px"><button class="btn primary" data-preset="${p.id}" data-act="apply">ใช้แผนนี้</button>
