@@ -31,6 +31,7 @@
 
   <!-- ===== วันนี้ ===== -->
   <main id="view-today">
+    <section class="card banner" id="presetBanner" hidden aria-label="แผนใหม่"></section>
     <section class="card" aria-label="ปฏิทิน">
       <div class="calhead">
         <strong id="monthLabel"></strong>
@@ -171,6 +172,10 @@
       <h2 id="setTitle">ตั้งค่า</h2>
       <button class="btn" id="closeSettings">เสร็จ</button>
     </div>
+
+    <h3>แผนสำเร็จรูป</h3>
+    <p class="hint">ใช้แล้วจะแทนตารางประจำสัปดาห์และเพิ่มกำหนดการให้ กด “เลิกทำ” ได้ถ้าเปลี่ยนใจ</p>
+    <div id="presetList" style="margin-top:8px"></div>
 
     <h3>ตารางประจำสัปดาห์</h3>
     <p class="hint">มีผลกับวันที่ยังไม่เคยติ๊ก วันที่บันทึกแล้วจะไม่เปลี่ยน (กดปุ่ม “อัปเดตวันที่เลือก” ถ้าต้องการ)</p>

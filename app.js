@@ -38,6 +38,36 @@ const DEFAULTS = {
   6:[T('เรียนมวยพื้นฐาน','exercise','ฝึกท่าพื้นฐานที่บ้าน 10 นาที'), T('เขียน English Journal','english','เขียน 2–3 ประโยค'), T('อ่าน Journal ออกเสียง','english','อ่าน 1 รอบ')],
   0:[T('พักผ่อน ฟื้นฟูร่างกาย','rest',''), T('เช็กอินประจำสัปดาห์','review','ดูสรุปสัปดาห์และหน้าสถิติ'), T('ตรวจโปรเจกต์ + วางแผนสัปดาห์หน้า','project','จดงาน 3 อย่างของสัปดาห์หน้า')]
 };
+const MMIT_SUBS = ['รอบ 1 (~50 นาที)', 'รอบ 2 (~50 นาที)', 'รอบ 3 (~50 นาที ถ้าไหว)'];
+const PRESETS = [{
+  id: 'dec-2026',
+  until: '2026-12-31',
+  title: 'แผนธันวาคม: โปรเจกต์ MMIT มาก่อน',
+  points: [
+    'ออกกำลังกาย จันทร์ / พุธ / เสาร์ (เสาร์ = มวย)',
+    'โปรเจกต์ MMIT พุธ / พฤหัส / ศุกร์ หลังเลิกงาน 2–3 ชม.',
+    'จันทร์–อังคารงานหนัก เหลือแค่เรื่องเล็ก',
+    'Journal อังกฤษ จันทร์ + เสาร์ · Journal จีน พฤหัส',
+    'เพิ่มกำหนดการ: ข้อสอบ TOEIC ฉบับฝึก 6 ธ.ค. · สมัครสอบ 13 ธ.ค. · ส่ง MMIT 31 ธ.ค. · สอบ TOEIC ~27 ก.พ.'
+  ],
+  templates: {
+    1:[T('ออกกำลังกาย','exercise','เดินเร็ว / ยืดเหยียด 10 นาที'), T('เขียน English Journal + อ่านออกเสียง','english','เขียน 2–3 ประโยค')],
+    2:[T('ภาษาจีน 15 นาที','chinese','ทวนแฟลชการ์ด 5 นาที',15,CN_SUBS)],
+    3:[T('ออกกำลังกาย','exercise','เดินเร็ว / ยืดเหยียด 10 นาที'), T('โปรเจกต์ MMIT 2–3 ชม.','project','ทำ 1 รอบ 25 นาที',0,MMIT_SUBS)],
+    4:[T('โปรเจกต์ MMIT 2–3 ชม.','project','ทำ 1 รอบ 25 นาที',0,MMIT_SUBS), T('Journal ภาษาจีน 3–5 ประโยค + อ่านออกเสียง','chinese','เขียน 1–2 ประโยค')],
+    5:[T('โปรเจกต์ MMIT 2–3 ชม.','project','ทำ 1 รอบ 25 นาที',0,MMIT_SUBS), T('ภาษาจีน 15 นาที','chinese','ทวนแฟลชการ์ด 5 นาที',15,CN_SUBS)],
+    6:[T('เรียนมวยพื้นฐาน','exercise','ฝึกท่าพื้นฐานที่บ้าน 10 นาที'), T('เขียน English Journal + อ่านออกเสียง','english','เขียน 2–3 ประโยค')],
+    0:[T('พักผ่อน ฟื้นฟูร่างกาย','rest',''), T('เช็กอินประจำสัปดาห์','review','ดูสรุปสัปดาห์และหน้าสถิติ'), T('เช็กความคืบหน้า MMIT + วางแผนสัปดาห์หน้า','project','จดงาน 3 อย่างของสัปดาห์หน้า')]
+  },
+  goals: {exercise: 3, english: 2, chinese: 2, speaking: 0, think: 0, project: 3, review: 0},
+  deadlines: [
+    {title: 'ทำข้อสอบ TOEIC ฉบับฝึก (วัดคะแนนตั้งต้น ~2 ชม.)', date: '2026-12-06', color: 'yellow'},
+    {title: 'เช็กรอบสอบ + สมัครสอบ TOEIC รอบปลาย ก.พ.', date: '2026-12-13', color: 'yellow'},
+    {title: 'ส่งโปรเจกต์ MMIT', date: '2026-12-31', color: 'red'},
+    {title: 'เริ่มเตรียม TOEIC เต็มที่', date: '2027-01-04', color: 'green'},
+    {title: 'สอบ TOEIC (แก้วันตามรอบที่จองได้)', date: '2027-02-27', color: 'red'}
+  ]
+}];
 const DL_COLORS = {
   red:{l:'สำคัญมาก', c:'#d64545', rank:3},
   yellow:{l:'ปานกลาง', c:'#e0a526', rank:2},
@@ -84,6 +114,7 @@ function migrate(s){
   if (!s.goals || typeof s.goals !== 'object') s.goals = {...DEFAULT_GOALS};
   GOAL_CATS.forEach(c => { if (typeof s.goals[c] !== 'number') s.goals[c] = DEFAULT_GOALS[c]; });
   if (!Array.isArray(s.flex)) s.flex = [];
+  if (!s.presets || typeof s.presets !== 'object') s.presets = {};
   if (!Array.isArray(s.deadlines)) s.deadlines = [];
   s.deadlines.forEach(x => { if (!DL_COLORS[x.color]) x.color = 'red'; });
   Object.values(s.templates).forEach(l => l.forEach(fix));
@@ -462,8 +493,65 @@ $('#notesList').addEventListener('click', e => {
   setView('today');
 });
 
+/* ================= plan presets ================= */
+function mergeDayWithTemplate(k){
+  const d = editDay(k);
+  const tpl = clone(state.templates[fromKey(k).getDay()]);
+  const tplIds = new Set(tpl.map(t => t.id));
+  const allTplIds = new Set(Object.values(state.templates).flat().map(t => t.id));
+  const extras = d.tasks.filter(t => !tplIds.has(t.id) && (!allTplIds.has(t.id) || d.status[t.id]));
+  d.tasks = tpl.concat(extras);
+  Object.keys(d.status).forEach(id => { if (!d.tasks.some(t => t.id === id)) delete d.status[id]; });
+}
+function applyPreset(p){
+  commit(`ใช้${p.title.split(':')[0]}แล้ว`, () => {
+    const oldIds = new Set(Object.values(state.templates).flat().map(t => t.id));
+    state.templates = {};
+    for (let d = 0; d < 7; d++) state.templates[d] = p.templates[d].map(t => ({id: uid(), ...clone(t)}));
+    Object.assign(state.goals, p.goals);
+    p.deadlines.forEach(x => {
+      if (!state.deadlines.some(y => y.title === x.title && !y.done)) state.deadlines.push({id: uid(), ...x, done: false});
+    });
+    // refresh today and future days that were saved from the old schedule; keep ticked items and one-off tasks
+    const tk = todayKey();
+    Object.keys(state.days).filter(k => k >= tk).forEach(k => {
+      const d = state.days[k];
+      const oldTicked = d.tasks.filter(t => oldIds.has(t.id) && d.status[t.id]).map(t => ({t, st: d.status[t.id], sub: d.sub[t.id]}));
+      d.tasks = d.tasks.filter(t => !oldIds.has(t.id));
+      mergeDayWithTemplate(k);
+      // carry ticks over to the new task with the same name; keep the old task if there is no match
+      oldTicked.forEach(({t, st, sub}) => {
+        const n = d.tasks.find(x => x.title === t.title && !d.status[x.id]);
+        if (n){ d.status[n.id] = st; if (sub) d.sub[n.id] = sub; }
+        else { d.tasks.push(t); d.status[t.id] = st; if (sub) d.sub[t.id] = sub; }
+      });
+    });
+    state.presets[p.id] = 'applied';
+  });
+}
+function renderPresetBanner(){
+  const tk = todayKey();
+  const p = PRESETS.find(x => !state.presets[x.id] && tk <= x.until);
+  const el = $('#presetBanner');
+  el.hidden = !p;
+  if (!p) return;
+  el.innerHTML = `<h3>มีแผนใหม่: ${esc(p.title)}</h3>
+    <ul>${p.points.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
+    <p class="hint">จะแทนตารางประจำสัปดาห์เดิม รายการที่ติ๊กไปแล้วยังอยู่ และกด “เลิกทำ” ได้ถ้าเปลี่ยนใจ</p>
+    <div class="stack" style="margin-top:10px"><button class="btn primary" data-preset="${p.id}" data-act="apply">ใช้แผนนี้</button>
+    <button class="btn" data-preset="${p.id}" data-act="skip">ไม่ใช้</button></div>`;
+}
+function onPresetClick(e){
+  const b = e.target.closest('[data-preset]'); if (!b) return;
+  const p = PRESETS.find(x => x.id === b.dataset.preset); if (!p) return;
+  if (b.dataset.act === 'skip') commit(null, () => { state.presets[p.id] = 'dismissed'; });
+  else { applyPreset(p); if (!$('#settings').hidden) renderSettings(); }
+}
+$('#presetBanner').addEventListener('click', onPresetClick);
+$('#presetList').addEventListener('click', onPresetClick);
+
 function renderAll(){
-  if (view === 'today'){ renderCalendar(); renderDeadlines(); renderDay(); renderWeek(); }
+  if (view === 'today'){ renderPresetBanner(); renderCalendar(); renderDeadlines(); renderDay(); renderWeek(); }
   else if (view === 'stats') renderStats();
   else renderNotes();
   renderPill();
@@ -697,6 +785,9 @@ function renderSettings(){
   const list = state.templates[tplDay];
   $('#tplList').innerHTML = list.length ? list.map(t => tplRow(t)).join('') : '<li class="hint">วันนี้ยังไม่มีรายการ</li>';
   $('#flexSetList').innerHTML = state.flex.length ? state.flex.map(t => tplRow(t, 'flex')).join('') : '<li class="hint">ยังไม่มี</li>';
+  $('#presetList').innerHTML = PRESETS.map(p => `<div class="tpl"><div class="body"><div class="title">${esc(p.title)}</div>
+      <div class="meta"><span class="chip">${state.presets[p.id] === 'applied' ? 'ใช้อยู่ ✓' : 'ยังไม่ได้ใช้'}</span></div></div>
+      <button class="btn small" data-preset="${p.id}" data-act="apply">${state.presets[p.id] === 'applied' ? 'ใช้ใหม่' : 'ใช้แผนนี้'}</button></div>`).join('');
   $('#goalSet').innerHTML = GOAL_CATS.map(c =>
     `<label><span>${catOf(c).label}</span><input type="number" min="0" max="7" inputmode="numeric" data-c="${c}" value="${state.goals[c] || 0}"></label>`).join('');
 }
@@ -724,15 +815,7 @@ $('#goalSet').addEventListener('change', e => {
 });
 $('#applyTpl').onclick = () => {
   const date = fromKey(selected);
-  commit(`อัปเดต${date.toLocaleDateString('th-TH', {weekday: 'long', day: 'numeric', month: 'short'})}ตามตารางแล้ว`, () => {
-    const d = editDay(selected);
-    const tpl = clone(state.templates[date.getDay()]);
-    const tplIds = new Set(tpl.map(t => t.id));
-    const allTplIds = new Set(Object.values(state.templates).flat().map(t => t.id));
-    const extras = d.tasks.filter(t => !tplIds.has(t.id) && (!allTplIds.has(t.id) || d.status[t.id]));
-    d.tasks = tpl.concat(extras);
-    Object.keys(d.status).forEach(id => { if (!d.tasks.some(t => t.id === id)) delete d.status[id]; });
-  });
+  commit(`อัปเดต${date.toLocaleDateString('th-TH', {weekday: 'long', day: 'numeric', month: 'short'})}ตามตารางแล้ว`, () => mergeDayWithTemplate(selected));
   closeSettings();
 };
 $('#resetTpl').onclick = () => {
