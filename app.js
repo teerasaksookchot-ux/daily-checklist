@@ -7,56 +7,56 @@ const $$ = s => [...document.querySelectorAll(s)];
 
 /* ================= constants ================= */
 const CATS = {
-  exercise:{label:'ออกกำลังกาย', color:'#e07a3f'},
-  english:{label:'อังกฤษ', color:'#3d7dd8'},
-  chinese:{label:'จีน', color:'#d64545'},
-  speaking:{label:'ฝึกพูด', color:'#8a5cd1'},
+  exercise:{label:'Exercise', color:'#e07a3f'},
+  english:{label:'English', color:'#3d7dd8'},
+  chinese:{label:'Chinese', color:'#d64545'},
+  speaking:{label:'Speaking', color:'#8a5cd1'},
   think:{label:'CT / EQ', color:'#1f9e8f'},
-  project:{label:'โปรเจกต์', color:'#6b7b8a'},
-  review:{label:'ทบทวน', color:'#b08a2e'},
-  rest:{label:'พัก', color:'#7fa35a'},
-  other:{label:'อื่น ๆ', color:'#8b8f8c'}
+  project:{label:'Project', color:'#6b7b8a'},
+  review:{label:'Review', color:'#b08a2e'},
+  rest:{label:'Rest', color:'#7fa35a'},
+  other:{label:'Other', color:'#8b8f8c'}
 };
 const GOAL_CATS = ['exercise','english','chinese','speaking','think','project','review'];
 const DEFAULT_GOALS = {exercise:3, english:2, chinese:2, speaking:1, think:1, project:0, review:0};
 const MOODS = [
-  {v:1, e:'😞', l:'แย่', c:'#d9534f'},
-  {v:2, e:'🙁', l:'ไม่ค่อยดี', c:'#e8a33d'},
-  {v:3, e:'😐', l:'เฉย ๆ', c:'#a3a39b'},
-  {v:4, e:'🙂', l:'ดี', c:'#7cbf6e'},
-  {v:5, e:'😄', l:'ดีมาก', c:'#2f8a5f'}
+  {v:1, e:'😞', l:'Awful', c:'#d9534f'},
+  {v:2, e:'🙁', l:'Not great', c:'#e8a33d'},
+  {v:3, e:'😐', l:'Okay', c:'#a3a39b'},
+  {v:4, e:'🙂', l:'Good', c:'#7cbf6e'},
+  {v:5, e:'😄', l:'Great', c:'#2f8a5f'}
 ];
 const T = (title, cat, min, timer, subs) => ({title, cat, min: min || '', timer: timer || 0, subs: subs || []});
-const CN_SUBS = ['ทวนคำศัพท์ (นึกก่อนเปิดดู) 5 นาที', 'ทวนประโยค / ไวยากรณ์ 5 นาที', 'แต่งประโยคด้วยคำที่ทวน 5 นาที'];
-const SPEAK_SUBS = ['เลือกหัวข้อจาก Journal', 'อัดเสียงเล่า 1–3 นาที (ไม่อ่านตาม)', 'ฟังแล้วจดจุดที่จะปรับ', 'พูดใหม่อีกรอบ'];
+const CN_SUBS = ['Review vocab (recall before looking) 5 min', 'Review sentences / grammar 5 min', 'Write sentences with reviewed words 5 min'];
+const SPEAK_SUBS = ['Pick a topic from your journal', 'Record yourself 1–3 min (no reading)', 'Listen back and note what to improve', 'Say it again'];
 const DEFAULTS = {
-  1:[T('ออกกำลังกาย','exercise','เดินเร็ว / ยืดเหยียด 10 นาที'), T('เขียน English Journal','english','เขียน 2–3 ประโยค'), T('อ่าน Journal ออกเสียง','english','อ่าน 1 รอบ')],
-  2:[T('โปรเจกต์มหาวิทยาลัย 60–90 นาที','project','ทำ 25 นาที',25), T('ภาษาจีน 15 นาที','chinese','ทบทวนคำศัพท์ 5 นาที',15,CN_SUBS)],
-  3:[T('ออกกำลังกาย','exercise','เดินเร็ว / ยืดเหยียด 10 นาที'), T('ภาษาจีน 15 นาที','chinese','ทบทวนคำศัพท์ 5 นาที',15,CN_SUBS)],
-  4:[T('โปรเจกต์มหาวิทยาลัย 60–90 นาที','project','ทำ 25 นาที',25), T('ฝึกพูด 10–15 นาที','speaking','เล่าเรื่องจาก Journal 1 นาที',10,SPEAK_SUBS)],
-  5:[T('ภาษาจีน 15 นาที','chinese','ทบทวนคำศัพท์ 5 นาที',15,CN_SUBS), T('Critical Thinking หรือ EQ 10 นาที','think','ตอบคำถาม 1 ข้อ หรือบันทึกอารมณ์ 1 เหตุการณ์',10)],
-  6:[T('เรียนมวยพื้นฐาน','exercise','ฝึกท่าพื้นฐานที่บ้าน 10 นาที'), T('เขียน English Journal','english','เขียน 2–3 ประโยค'), T('อ่าน Journal ออกเสียง','english','อ่าน 1 รอบ')],
-  0:[T('พักผ่อน ฟื้นฟูร่างกาย','rest',''), T('เช็กอินประจำสัปดาห์','review','ดูสรุปสัปดาห์และหน้าสถิติ'), T('ตรวจโปรเจกต์ + วางแผนสัปดาห์หน้า','project','จดงาน 3 อย่างของสัปดาห์หน้า')]
+  1:[T('Exercise','exercise','Brisk walk / stretch 10 min'), T('Write English journal','english','Write 2–3 sentences'), T('Read journal aloud','english','Read once')],
+  2:[T('University project 60–90 min','project','Work 25 min',25), T('Chinese 15 min','chinese','Review vocab 5 min',15,CN_SUBS)],
+  3:[T('Exercise','exercise','Brisk walk / stretch 10 min'), T('Chinese 15 min','chinese','Review vocab 5 min',15,CN_SUBS)],
+  4:[T('University project 60–90 min','project','Work 25 min',25), T('Speaking practice 10–15 min','speaking','Retell a journal entry for 1 min',10,SPEAK_SUBS)],
+  5:[T('Chinese 15 min','chinese','Review vocab 5 min',15,CN_SUBS), T('Critical thinking or EQ 10 min','think','Answer 1 question or log 1 emotional moment',10)],
+  6:[T('Basic boxing class','exercise','Practice basics at home 10 min'), T('Write English journal','english','Write 2–3 sentences'), T('Read journal aloud','english','Read once')],
+  0:[T('Rest and recover','rest',''), T('Weekly check-in','review','Review weekly summary and stats'), T('Check project + plan next week','project','Write down 3 tasks for next week')]
 };
-const MMIT_SUBS = ['รอบ 1 (~50 นาที)', 'รอบ 2 (~50 นาที)', 'รอบ 3 (~50 นาที ถ้าไหว)'];
-const J_EN = () => T('Journal อังกฤษ + อ่านออกเสียง','english','เขียน 2–3 ประโยค');
-const J_CN = () => T('Journal จีน 3–5 ประโยค + อ่านออกเสียง','chinese','เขียน 1–2 ประโยค',0,
-  ['ใช้คำที่เพิ่งทวนอย่างน้อย 3 คำ', 'อ่านออกเสียง ระวังวรรณยุกต์']);
-const EXERCISE = () => T('ออกกำลังกาย','exercise','เดินเร็ว / ยืดเหยียด 10 นาที');
-const MMIT = () => T('โปรเจกต์ MMIT 2–3 ชม.','project','ทำ 1 รอบ 25 นาที',0,MMIT_SUBS);
-const CN15 = () => T('ภาษาจีน 15 นาที','chinese','ทวนแฟลชการ์ด 5 นาที',15,CN_SUBS);
+const MMIT_SUBS = ['Round 1 (~50 min)', 'Round 2 (~50 min)', 'Round 3 (~50 min, if you can)'];
+const J_EN = () => T('English journal + read aloud','english','Write 2–3 sentences');
+const J_CN = () => T('Chinese journal 3–5 sentences + read aloud','chinese','Write 1–2 sentences',0,
+  ['Use at least 3 newly reviewed words', 'Read aloud, watch your tones']);
+const EXERCISE = () => T('Exercise','exercise','Brisk walk / stretch 10 min');
+const MMIT = () => T('MMIT project 2–3 hrs','project','Do one 25-min round',0,MMIT_SUBS);
+const CN15 = () => T('Chinese 15 min','chinese','Flashcards 5 min',15,CN_SUBS);
 const PRESETS = [{
   id: 'dec-2026-v3',
   replaces: ['dec-2026', 'dec-2026-v2'],
-  updateNote: 'ฉบับแก้: Journal ทุกวัน กำหนดภาษาให้แต่ละวัน',
+  updateNote: 'Revised: journal every day, with a set language per day',
   until: '2026-12-31',
-  title: 'แผนธันวาคม: โปรเจกต์ MMIT มาก่อน',
+  title: 'December plan: MMIT project first',
   points: [
-    'ออกกำลังกาย จันทร์ / พุธ / เสาร์ (เสาร์ = มวย)',
-    'โปรเจกต์ MMIT อังคาร / พฤหัส / ศุกร์ หลังเลิกงาน 2–3 ชม.',
-    'Journal ทุกวัน: จีน พุธ + ศุกร์ (วันเดียวกับที่ทวนจีน) · อังกฤษ วันอื่น',
-    'เสาร์: อัดเสียงเล่า Journal โดยไม่อ่านตาม · อาทิตย์: จดคำที่ผิดบ่อยของสัปดาห์',
-    'เพิ่มกำหนดการ: ข้อสอบ TOEIC ฉบับฝึก 6 ธ.ค. · สมัครสอบ 13 ธ.ค. · ส่ง MMIT 31 ธ.ค. · สอบ TOEIC ~27 ก.พ.'
+    'Exercise Mon / Wed / Sat (Sat = boxing)',
+    'MMIT project Tue / Thu / Fri after work, 2–3 hrs',
+    'Journal every day: Chinese on Wed + Fri (same days as Chinese review) · English on other days',
+    'Sat: record yourself retelling your journal without reading · Sun: note the week\'s common mistakes',
+    'Adds events: TOEIC practice test 6 Dec · register 13 Dec · MMIT due 31 Dec · TOEIC exam ~27 Feb'
   ],
   templates: {
     1:[EXERCISE(), J_EN()],
@@ -64,31 +64,84 @@ const PRESETS = [{
     3:[EXERCISE(), CN15(), J_CN()],
     4:[MMIT(), J_EN()],
     5:[MMIT(), CN15(), J_CN()],
-    6:[T('เรียนมวยพื้นฐาน','exercise','ฝึกท่าพื้นฐานที่บ้าน 10 นาที'),
-       T('Journal อังกฤษ + อ่านออกเสียง + อัดเสียง','english','เขียน 2–3 ประโยค',0,
-         ['เขียน Journal', 'อ่านออกเสียง', 'อัดเสียงเล่าโดยไม่อ่านตาม 1–3 นาที แล้วฟังกลับ'])],
-    0:[T('พักผ่อน ฟื้นฟูร่างกาย','rest',''),
-       T('Journal อังกฤษ: สรุปสัปดาห์ + อ่านออกเสียง','english','เขียน 2–3 ประโยค'),
-       T('เช็กอินประจำสัปดาห์','review','ดูสรุปสัปดาห์และหน้าสถิติ',0,
-         ['ดูสรุปสัปดาห์และหน้าสถิติ', 'อ่าน Journal ทั้งสัปดาห์ จดคำ/ประโยคที่ผิดบ่อย 3 ข้อ', 'เช็กความคืบหน้า MMIT + วางแผนสัปดาห์หน้า'])]
+    6:[T('Basic boxing class','exercise','Practice basics at home 10 min'),
+       T('English journal + read aloud + record','english','Write 2–3 sentences',0,
+         ['Write journal', 'Read aloud', 'Record a 1–3 min retelling without reading, then listen back'])],
+    0:[T('Rest and recover','rest',''),
+       T('English journal: week recap + read aloud','english','Write 2–3 sentences'),
+       T('Weekly check-in','review','Review weekly summary and stats',0,
+         ['Review weekly summary and stats', 'Reread the week\'s journal, note 3 common mistakes', 'Check MMIT progress + plan next week'])]
   },
   goals: {exercise: 3, english: 5, chinese: 2, speaking: 0, think: 0, project: 3, review: 0},
   deadlines: [
-    {title: 'ทำข้อสอบ TOEIC ฉบับฝึก (วัดคะแนนตั้งต้น ~2 ชม.)', date: '2026-12-06', color: 'yellow'},
-    {title: 'เช็กรอบสอบ + สมัครสอบ TOEIC รอบปลาย ก.พ.', date: '2026-12-13', color: 'yellow'},
-    {title: 'ส่งโปรเจกต์ MMIT', date: '2026-12-31', color: 'red'},
-    {title: 'เริ่มเตรียม TOEIC เต็มที่', date: '2027-01-04', color: 'green'},
-    {title: 'สอบ TOEIC (แก้วันตามรอบที่จองได้)', date: '2027-02-27', color: 'red'}
+    {title: 'TOEIC practice test (baseline score, ~2 hrs)', date: '2026-12-06', color: 'yellow'},
+    {title: 'Check dates + register for late-Feb TOEIC', date: '2026-12-13', color: 'yellow'},
+    {title: 'Submit MMIT project', date: '2026-12-31', color: 'red'},
+    {title: 'Start full TOEIC prep', date: '2027-01-04', color: 'green'},
+    {title: 'TOEIC exam (adjust to booked date)', date: '2027-02-27', color: 'red'}
   ]
 }];
 const DL_COLORS = {
-  red:{l:'สำคัญมาก', c:'#d64545', rank:3},
-  yellow:{l:'ปานกลาง', c:'#e0a526', rank:2},
-  green:{l:'สบาย ๆ', c:'#3a9a5f', rank:1}
+  red:{l:'Important', c:'#d64545', rank:3},
+  yellow:{l:'Medium', c:'#e0a526', rank:2},
+  green:{l:'Relaxed', c:'#3a9a5f', rank:1}
+};
+const TR_TH_EN = {
+  'Critical Thinking หรือ EQ 10 นาที': "Critical thinking or EQ 10 min",
+  'ตอบคำถาม 1 ข้อ หรือบันทึกอารมณ์ 1 เหตุการณ์': "Answer 1 question or log 1 emotional moment",
+  'ทวนคำศัพท์ (นึกก่อนเปิดดู) 5 นาที': "Review vocab (recall before looking) 5 min",
+  'ทวนประโยค / ไวยากรณ์ 5 นาที': "Review sentences / grammar 5 min",
+  'แต่งประโยคด้วยคำที่ทวน 5 นาที': "Write sentences with reviewed words 5 min",
+  'เลือกหัวข้อจาก Journal': "Pick a topic from your journal",
+  'อัดเสียงเล่า 1–3 นาที (ไม่อ่านตาม)': "Record yourself 1–3 min (no reading)",
+  'ฟังแล้วจดจุดที่จะปรับ': "Listen back and note what to improve",
+  'พูดใหม่อีกรอบ': "Say it again",
+  'เดินเร็ว / ยืดเหยียด 10 นาที': "Brisk walk / stretch 10 min",
+  'เขียน English Journal': "Write English journal",
+  'อ่าน Journal ออกเสียง': "Read journal aloud",
+  'โปรเจกต์มหาวิทยาลัย 60–90 นาที': "University project 60–90 min",
+  'ภาษาจีน 15 นาที': "Chinese 15 min",
+  'ทบทวนคำศัพท์ 5 นาที': "Review vocab 5 min",
+  'ฝึกพูด 10–15 นาที': "Speaking practice 10–15 min",
+  'เล่าเรื่องจาก Journal 1 นาที': "Retell a journal entry for 1 min",
+  'ฝึกท่าพื้นฐานที่บ้าน 10 นาที': "Practice basics at home 10 min",
+  'เรียนมวยพื้นฐาน': "Basic boxing class",
+  'พักผ่อน ฟื้นฟูร่างกาย': "Rest and recover",
+  'เช็กอินประจำสัปดาห์': "Weekly check-in",
+  'ดูสรุปสัปดาห์และหน้าสถิติ': "Review weekly summary and stats",
+  'ตรวจโปรเจกต์ + วางแผนสัปดาห์หน้า': "Check project + plan next week",
+  'จดงาน 3 อย่างของสัปดาห์หน้า': "Write down 3 tasks for next week",
+  'รอบ 1 (~50 นาที)': "Round 1 (~50 min)",
+  'รอบ 2 (~50 นาที)': "Round 2 (~50 min)",
+  'รอบ 3 (~50 นาที ถ้าไหว)': "Round 3 (~50 min, if you can)",
+  'Journal อังกฤษ + อ่านออกเสียง + อัดเสียง': "English journal + read aloud + record",
+  'Journal อังกฤษ: สรุปสัปดาห์ + อ่านออกเสียง': "English journal: week recap + read aloud",
+  'Journal อังกฤษ + อ่านออกเสียง': "English journal + read aloud",
+  'Journal จีน 3–5 ประโยค + อ่านออกเสียง': "Chinese journal 3–5 sentences + read aloud",
+  'ใช้คำที่เพิ่งทวนอย่างน้อย 3 คำ': "Use at least 3 newly reviewed words",
+  'อ่านออกเสียง ระวังวรรณยุกต์': "Read aloud, watch your tones",
+  'โปรเจกต์ MMIT 2–3 ชม.': "MMIT project 2–3 hrs",
+  'ทำ 1 รอบ 25 นาที': "Do one 25-min round",
+  'ทวนแฟลชการ์ด 5 นาที': "Flashcards 5 min",
+  'อัดเสียงเล่าโดยไม่อ่านตาม 1–3 นาที แล้วฟังกลับ': "Record a 1–3 min retelling without reading, then listen back",
+  'อ่าน Journal ทั้งสัปดาห์ จดคำ/ประโยคที่ผิดบ่อย 3 ข้อ': "Reread the week's journal, note 3 common mistakes",
+  'เช็กความคืบหน้า MMIT + วางแผนสัปดาห์หน้า': "Check MMIT progress + plan next week",
+  'ทำข้อสอบ TOEIC ฉบับฝึก (วัดคะแนนตั้งต้น ~2 ชม.)': "TOEIC practice test (baseline score, ~2 hrs)",
+  'เช็กรอบสอบ + สมัครสอบ TOEIC รอบปลาย ก.พ.': "Check dates + register for late-Feb TOEIC",
+  'ส่งโปรเจกต์ MMIT': "Submit MMIT project",
+  'เริ่มเตรียม TOEIC เต็มที่': "Start full TOEIC prep",
+  'สอบ TOEIC (แก้วันตามรอบที่จองได้)': "TOEIC exam (adjust to booked date)",
+  'เขียน 2–3 ประโยค': "Write 2–3 sentences",
+  'เขียน 1–2 ประโยค': "Write 1–2 sentences",
+  'เขียน Journal': "Write journal",
+  'อ่านออกเสียง': "Read aloud",
+  'ออกกำลังกาย': "Exercise",
+  'อ่าน 1 รอบ': "Read once",
+  'ทำ 25 นาที': "Work 25 min"
 };
 const WEEK_ORDER = [1,2,3,4,5,6,0];
-const DOW_SHORT = {1:'จ',2:'อ',3:'พ',4:'พฤ',5:'ศ',6:'ส',0:'อา'};
-const DOW_LONG = {1:'จันทร์',2:'อังคาร',3:'พุธ',4:'พฤหัสบดี',5:'ศุกร์',6:'เสาร์',0:'อาทิตย์'};
+const DOW_SHORT = {1:'Mon',2:'Tue',3:'Wed',4:'Thu',5:'Fri',6:'Sat',0:'Sun'};
+const DOW_LONG = {1:'Monday',2:'Tuesday',3:'Wednesday',4:'Thursday',5:'Friday',6:'Saturday',0:'Sunday'};
 
 /* ================= helpers ================= */
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
@@ -100,7 +153,8 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 const todayKey = () => keyOf(new Date());
 const clone = o => JSON.parse(JSON.stringify(o));
 const dayDiff = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 86400000);
-const fmtShort = k => fromKey(k).toLocaleDateString('th-TH', {day: 'numeric', month: 'short'});
+const LOC = 'en-GB';
+const fmtShort = k => fromKey(k).toLocaleDateString(LOC, {day: 'numeric', month: 'short'});
 const weekKeys = k => { const d = fromKey(k); const mon = addDays(d, -((d.getDay() + 6) % 7)); return [0,1,2,3,4,5,6].map(i => keyOf(addDays(mon, i))); };
 const catOf = c => CATS[c] || CATS.other;
 
@@ -115,6 +169,15 @@ function valid(s){
     [0,1,2,3,4,5,6].every(d => Array.isArray(s.templates[d]));
 }
 function migrate(s){
+  if (!s.en){ // one-time: translate built-in Thai task text saved by older versions
+    const tr = x => (typeof x === 'string' && TR_TH_EN[x]) || x;
+    const fixT = t => { if (!t) return; t.title = tr(t.title); t.min = tr(t.min); if (Array.isArray(t.subs)) t.subs = t.subs.map(tr); };
+    Object.values(s.templates || {}).forEach(l => (l || []).forEach(fixT));
+    (s.flex || []).forEach(fixT);
+    Object.values(s.days || {}).forEach(d => ((d && d.tasks) || []).forEach(fixT));
+    (s.deadlines || []).forEach(x => { x.title = tr(x.title); });
+    s.en = true;
+  }
   const extras = {};
   Object.values(DEFAULTS).flat().forEach(t => { extras[t.title] = t; });
   const fix = t => {
@@ -148,11 +211,164 @@ function load(){
   return migrate({v: 2, templates: defaultTemplates(), days: {}});
 }
 let state = load();
-function save(){
+
+/* ---- change stamps (used to merge devices: newest day / newest settings win) ---- */
+let snap = null;
+const metaJSON = s => { const {days, metaU, syncedAt, ...rest} = s; return JSON.stringify(rest); };
+const dayJSON = d => { const {u, ...rest} = d; return JSON.stringify(rest); };
+function stamp(mark){
+  const now = Date.now(); const days = {};
+  Object.entries(state.days).forEach(([k, d]) => {
+    days[k] = dayJSON(d);
+    if (mark && snap && snap.days[k] !== days[k]) d.u = now;
+  });
+  const meta = metaJSON(state);
+  if (mark && snap && snap.meta !== meta) state.metaU = now;
+  snap = {days, meta};
+}
+stamp(false);
+
+function writeLocal(){
   let ok = true;
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { ok = false; }
   $('#warn').hidden = ok;
 }
+function save(){
+  stamp(true);
+  writeLocal();
+  scheduleSync();
+}
+
+/* merge two saved states: each day and the settings block keep whichever side changed last */
+function mergeStates(a, b){
+  if (!a || !a.days) return b;
+  if (!b || !b.days) return a;
+  const pick = (x, y, ux, uy) => ux > uy ? x : uy > ux ? y : (JSON.stringify(y).length >= JSON.stringify(x).length ? y : x);
+  const meta = pick(a, b, a.metaU || 0, b.metaU || 0);
+  const out = {};
+  Object.keys(meta).forEach(k => { if (k !== 'days') out[k] = meta[k]; });
+  out.days = {};
+  new Set([...Object.keys(a.days), ...Object.keys(b.days)]).forEach(k => {
+    const x = a.days[k], y = b.days[k];
+    out.days[k] = !x ? y : !y ? x : pick(x, y, x.u || 0, y.u || 0);
+  });
+  return out;
+}
+
+/* ---- cloud sync (Google Apps Script) ---- */
+const SKEY = 'dailyChecklist.sync';
+const CKEY = 'dailyChecklist.coach';
+const readLS = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const writeLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let sync = readLS(SKEY) || {};
+let coach = readLS(CKEY);
+let syncing = false, syncAgain = false, syncTimer = null, syncErr = '';
+const syncOn = () => !!(sync.url && sync.secret);
+function scheduleSync(ms){
+  if (!syncOn()) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(doSync, ms == null ? 2500 : ms);
+}
+async function doSync(){
+  if (!syncOn()) return;
+  if (syncing){ syncAgain = true; return; }
+  if (navigator.onLine === false){ syncErr = 'Offline — will sync when you\'re back online'; renderSyncStatus(); return; }
+  syncing = true; renderSyncStatus();
+  const sent = JSON.stringify(state);
+  try {
+    const res = await fetch(sync.url, {method: 'POST', body: JSON.stringify({secret: sync.secret, state: JSON.parse(sent)})});
+    const data = await res.json();
+    if (!data || !data.ok) throw new Error((data && data.error) || 'error');
+    if (data.state && valid(data.state)){
+      const changedSince = JSON.stringify(state) !== sent;
+      const before = JSON.stringify(state);
+      state = migrate(mergeStates(data.state, JSON.parse(JSON.stringify(state))));
+      stamp(false); writeLocal();
+      if (JSON.stringify(state) !== before) renderAll();
+      if (changedSince) syncAgain = true;
+    }
+    if ('coach' in data){ coach = data.coach || null; writeLS(CKEY, coach); renderCoachBits(); }
+    sync.last = Date.now(); syncErr = ''; writeLS(SKEY, sync);
+  } catch (e) {
+    syncErr = e.message === 'unauthorized' ? 'Wrong secret key — check it in ⚙︎' : 'Sync failed — will retry';
+  } finally {
+    syncing = false; renderSyncStatus();
+    if (syncAgain){ syncAgain = false; scheduleSync(1500); }
+  }
+}
+function renderSyncStatus(){
+  const st = !syncOn() ? 'Not connected — data stays on this device only.'
+    : syncing ? 'Syncing…'
+    : syncErr ? syncErr
+    : sync.last ? `Synced · ${new Date(sync.last).toLocaleString(LOC, {weekday: 'short', hour: '2-digit', minute: '2-digit'})}`
+    : 'Connected';
+  $('#syncStatus').textContent = st;
+  $('#syncHint').textContent = syncOn()
+    ? (syncErr ? '⚠︎ ' + syncErr : '☁︎ Synced to your Google Drive · your coach reads this')
+    : 'Saved on this device only · connect cloud sync in ⚙︎ to get coaching';
+}
+window.addEventListener('online', () => scheduleSync(300));
+setInterval(() => { if (document.visibilityState === 'visible') scheduleSync(0); }, 5 * 60 * 1000);
+
+/* ---- coach messages (written by Claude into Google Drive) ---- */
+const KIND = {daily: 'Daily plan', weekly: 'Weekly review', note: 'Note'};
+function coachMsgs(){
+  const m = coach && Array.isArray(coach.messages) ? coach.messages.filter(x => x && (x.title || x.body)) : [];
+  return m.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.at || '').localeCompare(String(a.at || '')));
+}
+function fmtBody(text){
+  const lines = String(text || '').split('\n');
+  let html = '', list = false;
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  lines.forEach(raw => {
+    const l = raw.trim();
+    const li = /^[-•*]\s+/.test(l);
+    if (list && !li){ html += '</ul>'; list = false; }
+    if (!l) return;
+    if (li){ if (!list){ html += '<ul>'; list = true; } html += `<li>${inline(l.replace(/^[-•*]\s+/, ''))}</li>`; }
+    else if (/^#{1,4}\s+/.test(l)) html += `<h4>${inline(l.replace(/^#{1,4}\s+/, ''))}</h4>`;
+    else html += `<p>${inline(l)}</p>`;
+  });
+  if (list) html += '</ul>';
+  return html;
+}
+const msgKey = m => `${m.date || ''}|${m.at || ''}|${m.title || ''}`;
+function updateCoachDot(){
+  const msgs = coachMsgs();
+  $('#coachDot').hidden = !msgs.length || sync.seen === msgKey(msgs[0]) || view === 'coach';
+}
+function renderCoachBits(){
+  updateCoachDot();
+  if (view === 'coach') renderCoach();
+  if (view === 'today') renderCoachToday();
+}
+function renderCoachToday(){
+  const el = $('#coachToday');
+  const m = coachMsgs().find(x => x.date === todayKey() && x.kind !== 'weekly') || coachMsgs().find(x => x.date === todayKey());
+  el.hidden = !m || selected !== todayKey();
+  if (el.hidden) return;
+  el.innerHTML = `<div class="sechead"><h3>☀︎ ${esc(m.title || KIND[m.kind] || 'From your coach')}</h3></div>
+    <div class="coachbody clamp">${fmtBody(m.body)}</div>
+    <button class="btn small" data-go="coach">Read in Coach</button>`;
+}
+$('#coachToday').addEventListener('click', e => { if (e.target.closest('[data-go]')) setView('coach'); });
+function renderCoach(){
+  const msgs = coachMsgs();
+  if (msgs.length){ sync.seen = msgKey(msgs[0]); writeLS(SKEY, sync); $('#coachDot').hidden = true; }
+  const intro = !syncOn()
+    ? `<section class="card"><h3>Your coach</h3><p class="hint">Connect cloud sync in ⚙︎. Then Claude reads your journal, mood, habits and schedule, writes you a plan every morning at 6:00 and a weekly review every Sunday.</p>
+       <div class="stack" style="margin-top:10px"><button class="btn primary" data-open="settings">Set up cloud sync</button></div></section>`
+    : !msgs.length
+    ? `<section class="card"><h3>Your coach</h3><p class="hint">No messages yet. Keep writing your journal — your first plan arrives at 6:00, and a weekly review every Sunday.</p></section>`
+    : '';
+  $('#coachList').innerHTML = intro + msgs.slice(0, 40).map(m => `
+    <section class="card coachmsg ${m.kind === 'weekly' ? 'weekly' : ''}">
+      <div class="cm-meta"><span class="badge ok">${esc(KIND[m.kind] || 'Note')}</span><span>${m.date && /^\d{4}-\d{2}-\d{2}$/.test(m.date) ? fromKey(m.date).toLocaleDateString(LOC, {weekday: 'short', day: 'numeric', month: 'short'}) : ''}</span></div>
+      ${m.title ? `<h3>${esc(m.title)}</h3>` : ''}
+      <div class="coachbody">${fmtBody(m.body)}</div>
+    </section>`).join('');
+}
+$('#coachList').addEventListener('click', e => { if (e.target.closest('[data-open]')) $('#openSettings').click(); });
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
 
 /* ---- undo ---- */
@@ -217,9 +433,9 @@ let barSel = null;
 
 function setView(v){
   view = v;
-  ['today','stats','notes'].forEach(n => { $('#view-' + n).hidden = n !== v; });
+  ['today','stats','notes','coach'].forEach(n => { $('#view-' + n).hidden = n !== v; });
   $$('.tab').forEach(b => b.setAttribute('aria-current', b.dataset.view === v ? 'page' : 'false'));
-  $('#viewTitle').textContent = {today: 'เช็กลิสต์ประจำวัน', stats: 'สถิติ', notes: 'บันทึกย้อนหลัง'}[v];
+  $('#viewTitle').textContent = {today: 'Daily Checklist', stats: 'Stats', notes: 'Journal', coach: 'Coach'}[v];
   window.scrollTo(0, 0);
   renderAll();
 }
@@ -228,7 +444,7 @@ $$('.tab').forEach(b => b.onclick = () => setView(b.dataset.view));
 /* ================= render: today ================= */
 function renderCalendar(){
   const y = calMonth.getFullYear(), m = calMonth.getMonth();
-  $('#monthLabel').textContent = calMonth.toLocaleDateString('th-TH', {month: 'long', year: 'numeric'});
+  $('#monthLabel').textContent = calMonth.toLocaleDateString(LOC, {month: 'long', year: 'numeric'});
   const offset = (new Date(y, m, 1).getDay() + 6) % 7;
   const dim = new Date(y, m + 1, 0).getDate();
   const tk = todayKey();
@@ -249,10 +465,10 @@ function renderCalendar(){
     if (k === selected) cls.push('sel');
     if (pr && pr.done === pr.total) cls.push('full');
     if (k > tk) cls.push('future');
-    let label = `${d} ${calMonth.toLocaleDateString('th-TH', {month: 'long'})}`;
-    if (pr) label += ` ทำแล้ว ${pr.done} จาก ${pr.total}`;
-    if (mood) label += ` อารมณ์${MOODS[mood - 1].l}`;
-    if (dlTop[k]) label += ` มีกำหนดการ (${DL_COLORS[dlTop[k]].l})`;
+    let label = `${d} ${calMonth.toLocaleDateString(LOC, {month: 'long'})}`;
+    if (pr) label += `, ${pr.done} of ${pr.total} done`;
+    if (mood) label += `, mood ${MOODS[mood - 1].l}`;
+    if (dlTop[k]) label += `, event (${DL_COLORS[dlTop[k]].l})`;
     const marks = (mood ? `<i style="background:${MOODS[mood - 1].c}"></i>` : '') + (dlTop[k] ? `<i class="dl" style="background:${DL_COLORS[dlTop[k]].c}"></i>` : '');
     html += `<button class="${cls.join(' ')}" data-k="${k}" style="--p:${p}" aria-label="${esc(label)}"><span class="ring"><span>${d}</span></span><span class="marks">${marks}</span></button>`;
   }
@@ -261,22 +477,22 @@ function renderCalendar(){
 
 function countdown(date){
   const n = dayDiff(todayKey(), date);
-  if (n < 0) return {t: `เลยมา ${-n} วัน`, cls: 'over'};
-  if (n === 0) return {t: 'วันนี้', cls: 'near'};
-  if (n === 1) return {t: 'พรุ่งนี้', cls: 'near'};
-  return {t: `อีก ${n} วัน`, cls: n <= 3 ? 'near' : ''};
+  if (n < 0) return {t: `${-n}d overdue`, cls: 'over'};
+  if (n === 0) return {t: 'Today', cls: 'near'};
+  if (n === 1) return {t: 'Tomorrow', cls: 'near'};
+  return {t: `in ${n} days`, cls: n <= 3 ? 'near' : ''};
 }
 function renderDeadlines(){
   const list = state.deadlines.filter(x => !x.done).sort((a, b) => a.date.localeCompare(b.date) || DL_COLORS[b.color].rank - DL_COLORS[a.color].rank);
   $('#dlList').innerHTML = list.length ? list.map(x => {
     const c = countdown(x.date); const col = DL_COLORS[x.color];
     return `<li class="dlitem" data-id="${esc(x.id)}" style="--dc:${col.c}">
-      <button class="check" data-act="dldone" aria-label="เสร็จแล้ว: ${esc(x.title)}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
-      <button class="t" data-act="dledit" aria-label="แก้ไข ${esc(x.title)}"><div>${esc(x.title)}</div>
-        <span class="when">${fromKey(x.date).toLocaleDateString('th-TH', {weekday: 'short', day: 'numeric', month: 'short'})} · <span class="imp"><i class="cdot"></i>${col.l}</span></span></button>
+      <button class="check" data-act="dldone" aria-label="Done: ${esc(x.title)}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+      <button class="t" data-act="dledit" aria-label="Edit ${esc(x.title)}"><div>${esc(x.title)}</div>
+        <span class="when">${fromKey(x.date).toLocaleDateString(LOC, {weekday: 'short', day: 'numeric', month: 'short'})} · <span class="imp"><i class="cdot"></i>${col.l}</span></span></button>
       <span class="cd ${c.cls}">${c.t}</span>
-      <button class="act" data-act="dldel" aria-label="ลบ ${esc(x.title)}">×</button></li>`;
-  }).join('') : '<li class="empty">ยังไม่มีกำหนดการ กด “+ เพิ่ม” เพื่อใส่วันสอบ วันส่งงาน หรือนัดหมาย</li>';
+      <button class="act" data-act="dldel" aria-label="Delete ${esc(x.title)}">×</button></li>`;
+  }).join('') : '<li class="empty">No events yet. Tap “+ Add” for exams, due dates or appointments.</li>';
 }
 
 function taskHTML(t, st, kind, extra){
@@ -284,7 +500,7 @@ function taskHTML(t, st, kind, extra){
   const d = peekDay(selected);
   const subsDone = (kind === 'fixed' && d.sub[t.id]) || [];
   const minBtn = t.min
-    ? `<button class="minbtn" data-act="min">${st === 'min' ? '↺ ยกเลิก “ขั้นต่ำ”' : 'ขั้นต่ำ: ' + esc(t.min)}</button>` : '';
+    ? `<button class="minbtn" data-act="min">${st === 'min' ? '↺ Undo “minimum”' : 'Minimum: ' + esc(t.min)}</button>` : '';
   const subs = (kind === 'fixed' && t.subs.length)
     ? `<ul class="subs">${t.subs.map((s, i) => {
         const on = subsDone.includes(i);
@@ -297,31 +513,31 @@ function taskHTML(t, st, kind, extra){
     <div class="body">
       <div class="title">${esc(t.title)}</div>
       <div class="meta"><span class="chip"><i style="background:${c.color}"></i>${c.label}</span>
-        ${t.timer ? `<span class="chip">⏱ ${t.timer} นาที</span>` : ''}
+        ${t.timer ? `<span class="chip">⏱ ${t.timer} min</span>` : ''}
         ${extra || ''}
-        ${st === 'min' ? '<span class="badge">ทำขั้นต่ำแล้ว</span>' : ''}</div>
+        ${st === 'min' ? '<span class="badge">Minimum done</span>' : ''}</div>
       ${subs}${minBtn}
     </div>
-    ${t.timer ? `<button class="act play" data-act="timer" aria-label="จับเวลา ${t.timer} นาที">▶</button>` : ''}
-    <button class="act" data-act="edit" aria-label="แก้ไข ${esc(t.title)}">✎</button>
+    ${t.timer ? `<button class="act play" data-act="timer" aria-label="Timer ${t.timer} min">▶</button>` : ''}
+    <button class="act" data-act="edit" aria-label="Edit ${esc(t.title)}">✎</button>
   </li>`;
 }
 
 function relLabel(k){
-  return {0: 'วันนี้', [-1]: 'เมื่อวาน', 1: 'พรุ่งนี้'}[dayDiff(todayKey(), k)] || '';
+  return {0: 'Today', [-1]: 'Yesterday', 1: 'Tomorrow'}[dayDiff(todayKey(), k)] || '';
 }
 
 function renderDay(){
   const date = fromKey(selected);
   const d = peekDay(selected);
-  $('#dayTitle').textContent = date.toLocaleDateString('th-TH', {weekday: 'long', day: 'numeric', month: 'long'});
+  $('#dayTitle').textContent = date.toLocaleDateString(LOC, {weekday: 'long', day: 'numeric', month: 'long'});
   const rel = relLabel(selected);
   $('#relDay').hidden = !rel; $('#relDay').textContent = rel;
 
   // fixed tasks
   $('#tasks').innerHTML = d.tasks.length
     ? d.tasks.map(t => taskHTML(t, d.status[t.id], 'fixed')).join('')
-    : '<li class="emptymsg">ไม่มีรายการประจำวันนี้</li>';
+    : '<li class="emptymsg">No scheduled tasks for this day</li>';
 
   // flexible habits
   const show = [], met = [];
@@ -332,9 +548,9 @@ function renderDay(){
   });
   $('#flexWrap').hidden = !state.flex.length;
   $('#flexList').innerHTML = show.map(({f, st, n}) =>
-    taskHTML(f, st, 'flex', `<span class="badge ${n >= f.perWeek ? 'ok' : ''}">สัปดาห์นี้ ${n}/${f.perWeek}</span>`)).join('');
+    taskHTML(f, st, 'flex', `<span class="badge ${n >= f.perWeek ? 'ok' : ''}">This week ${n}/${f.perWeek}</span>`)).join('');
   $('#flexDone').hidden = !met.length;
-  $('#flexDone').textContent = met.length ? 'ครบเป้าสัปดาห์นี้แล้ว ✓ ' + met.map(f => f.title).join(', ') : '';
+  $('#flexDone').textContent = met.length ? 'Weekly target met ✓ ' + met.map(f => f.title).join(', ') : '';
 
   const flexDone = flexDoneIds(d).length;
   const done = d.tasks.filter(t => d.status[t.id]).length + flexDone;
@@ -362,11 +578,11 @@ function renderWeek(){
   $('#goals').innerHTML = goals.length ? goals.map(c => {
     const g = state.goals[c]; const n = counts[c] || 0; const met = n >= g;
     return `<div class="goal ${met ? 'met' : ''}"><span>${catOf(c).label}</span>
-      <div class="meter" role="img" aria-label="${n} จาก ${g}"><div style="width:${Math.min(n / g, 1) * 100}%"></div></div>
+      <div class="meter" role="img" aria-label="${n} of ${g}"><div style="width:${Math.min(n / g, 1) * 100}%"></div></div>
       <b>${n}/${g}${met ? ' ✓' : ''}</b></div>`;
-  }).join('') : '<p class="hint">ยังไม่ได้ตั้งเป้า ไปตั้งได้ที่ ⚙︎</p>';
+  }).join('') : '<p class="hint">No goals set yet. Set them in ⚙︎</p>';
   const nActive = active.filter(Boolean).length;
-  $('#activeDots').innerHTML = `<span>ลงมือทำอย่างน้อย 1 อย่าง: <b>${nActive}/7</b> วัน</span>` +
+  $('#activeDots').innerHTML = `<span>Did at least one thing: <b>${nActive}/7</b> days</span>` +
     keys.map((k, i) => `<i class="${active[i] ? 'on' : ''}" title="${DOW_SHORT[WEEK_ORDER[i]]}"></i>`).join('');
 }
 
@@ -400,7 +616,7 @@ function monthKeys(monthDate, clipToToday){
 }
 
 function renderStats(){
-  $('#statMonthLabel').textContent = statMonth.toLocaleDateString('th-TH', {month: 'long', year: 'numeric'});
+  $('#statMonthLabel').textContent = statMonth.toLocaleDateString(LOC, {month: 'long', year: 'numeric'});
   const keys = monthKeys(statMonth, true);
   const allKeys = monthKeys(statMonth, false);
   const tk = todayKey();
@@ -412,15 +628,15 @@ function renderStats(){
   const moods = keys.map(k => state.days[k] && state.days[k].mood).filter(Boolean);
   const moodAvg = moods.length ? moods.reduce((a, b) => a + b, 0) / moods.length : 0;
   $('#statTiles').innerHTML = `
-    <div class="tile"><b>${active}<small style="font-size:14px;color:var(--muted)">/${keys.length}</small></b><span>วันที่ลงมือทำ</span></div>
-    <div class="tile"><b>${Math.round(avg * 100)}%</b><span>ทำได้เฉลี่ยต่อวัน</span></div>
-    <div class="tile"><b>${moodAvg ? MOODS[Math.round(moodAvg) - 1].e + ' ' + moodAvg.toFixed(1) : '–'}</b><span>อารมณ์เฉลี่ย</span></div>`;
+    <div class="tile"><b>${active}<small style="font-size:14px;color:var(--muted)">/${keys.length}</small></b><span>Active days</span></div>
+    <div class="tile"><b>${Math.round(avg * 100)}%</b><span>Avg. completion per day</span></div>
+    <div class="tile"><b>${moodAvg ? MOODS[Math.round(moodAvg) - 1].e + ' ' + moodAvg.toFixed(1) : '–'}</b><span>Avg. mood</span></div>`;
 
   // daily bars
   $('#dayBars').innerHTML = allKeys.map(k => {
     const p = progress(k); const future = k > tk;
     const h = p ? Math.max(p.done / p.total * 100, p.done ? 4 : 0) : 0;
-    return `<button class="${future ? 'future' : ''} ${p ? '' : 'nodata'} ${k === barSel ? 'on' : ''}" data-k="${k}" aria-label="${fmtShort(k)} ${p ? Math.round(p.done / p.total * 100) + '%' : 'ไม่มีข้อมูล'}"><i style="height:${h}%"></i></button>`;
+    return `<button class="${future ? 'future' : ''} ${p ? '' : 'nodata'} ${k === barSel ? 'on' : ''}" data-k="${k}" aria-label="${fmtShort(k)} ${p ? Math.round(p.done / p.total * 100) + '%' : 'no data'}"><i style="height:${h}%"></i></button>`;
   }).join('');
   $('#dayAxis').innerHTML = `<span>1</span><span>${Math.ceil(allKeys.length / 2)}</span><span>${allKeys.length}</span>`;
   updateBarTip();
@@ -430,9 +646,9 @@ function renderStats(){
   $('#strengthList').innerHTML = sc.length ? sc.map(({c, r}) => `
     <div class="str"><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${catOf(c).color};margin-right:6px"></i>${catOf(c).label}</span>
       <b>${r.started ? Math.round(r.score * 100) + '%' : '–'}</b>
-      <div class="spark" role="img" aria-label="สัดส่วนที่ทำได้ 8 สัปดาห์ล่าสุด">${r.series.map(w => `<i class="${w.partial ? 'partial' : ''}" style="height:${Math.max(w.ratio * 100, 8)}%"></i>`).join('')}</div>
-    </div>`).join('') + (sc.some(x => !x.r.started) ? '<p class="hint">“–” = ยังไม่จบสัปดาห์แรก คะแนนจะเริ่มนับเมื่อจบสัปดาห์ หรือเมื่อทำครบเป้าของสัปดาห์นี้</p>' : '')
-    : '<p class="hint">เริ่มติ๊กรายการก่อน แล้วคะแนนจะค่อย ๆ ขึ้นตามความสม่ำเสมอ</p>';
+      <div class="spark" role="img" aria-label="Completion over the last 8 weeks">${r.series.map(w => `<i class="${w.partial ? 'partial' : ''}" style="height:${Math.max(w.ratio * 100, 8)}%"></i>`).join('')}</div>
+    </div>`).join('') + (sc.some(x => !x.r.started) ? '<p class="hint">“–” = first week not finished yet. The score starts when the week ends or when you hit this week\'s target.</p>' : '')
+    : '<p class="hint">Start ticking tasks and the score will grow with consistency.</p>';
 
   // category table
   const prev = new Date(statMonth.getFullYear(), statMonth.getMonth() - 1, 1);
@@ -446,28 +662,28 @@ function renderStats(){
     return `<tr><td>${catOf(c).label}</td><td>${n}</td><td>${goal || '–'}</td>
       <td>${pn} <span class="${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff > 0 ? '▲' + diff : diff < 0 ? '▼' + -diff : ''}</span></td></tr>`;
   }).join('');
-  $('#catTable').innerHTML = `<thead><tr><th>หมวด</th><th>เดือนนี้ (วัน)</th><th>เป้า/สัปดาห์</th><th>เดือนก่อน</th></tr></thead><tbody>${rows || '<tr><td colspan="4">ยังไม่มีข้อมูล</td></tr>'}</tbody>`;
+  $('#catTable').innerHTML = `<thead><tr><th>Category</th><th>This month (days)</th><th>Goal/week</th><th>Last month</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No data yet</td></tr>'}</tbody>`;
 
   // mood insight
   const withMood = keys.filter(k => state.days[k] && state.days[k].mood);
   const good = withMood.filter(k => state.days[k].mood >= 4), low = withMood.filter(k => state.days[k].mood <= 2);
   const avgOf = ks => ks.length ? Math.round(ks.reduce((a, k) => a + pct(k), 0) / ks.length * 100) : null;
   if (withMood.length < 3){
-    $('#moodInsight').innerHTML = `<p class="hint">บันทึกอารมณ์อย่างน้อย 3 วันในเดือนนี้ แล้วจะเห็นว่าอารมณ์กับการลงมือทำสัมพันธ์กันไหม (ตอนนี้ ${withMood.length} วัน)</p>`;
+    $('#moodInsight').innerHTML = `<p class="hint">Log your mood on at least 3 days this month to see whether mood and getting things done are related (so far: ${withMood.length} days).</p>`;
   } else {
     const g = avgOf(good), l = avgOf(low);
     $('#moodInsight').innerHTML = `
-      <p class="insight">วันอารมณ์ดี 🙂😄 (${good.length} วัน): ทำได้เฉลี่ย <b>${g == null ? '–' : g + '%'}</b></p>
-      <p class="insight">วันอารมณ์ไม่ดี 😞🙁 (${low.length} วัน): ทำได้เฉลี่ย <b>${l == null ? '–' : l + '%'}</b></p>
-      <p class="hint">${g != null && l != null && g - l >= 20 ? 'วันที่อารมณ์ไม่ดีมักทำได้น้อยลง ลองใช้ “ขั้นต่ำ” ในวันแบบนั้น แทนการข้ามไปเลย' : 'เป็นข้อสังเกตจากข้อมูลของคุณเอง ไม่ใช่ข้อสรุปตายตัว'}</p>`;
+      <p class="insight">Good-mood days 🙂😄 (${good.length}): average completion <b>${g == null ? '–' : g + '%'}</b></p>
+      <p class="insight">Low-mood days 😞🙁 (${low.length}): average completion <b>${l == null ? '–' : l + '%'}</b></p>
+      <p class="hint">${g != null && l != null && g - l >= 20 ? 'On low-mood days you tend to do less. Try the “minimum” version on those days instead of skipping.' : 'This is an observation from your own data, not a hard rule.'}</p>`;
   }
 }
 function updateBarTip(){
-  if (!barSel || !monthKeys(statMonth, false).includes(barSel)){ $('#barTip').textContent = 'แตะแท่งเพื่อดูรายละเอียดของวันนั้น'; return; }
+  if (!barSel || !monthKeys(statMonth, false).includes(barSel)){ $('#barTip').textContent = 'Tap a bar to see that day'; return; }
   const p = progress(barSel); const d = state.days[barSel];
   const mood = d && d.mood ? ' · ' + MOODS[d.mood - 1].e : '';
-  $('#barTip').textContent = `${fromKey(barSel).toLocaleDateString('th-TH', {weekday: 'short', day: 'numeric', month: 'short'})} · ` +
-    (p ? `${p.done}/${p.total} (${Math.round(p.done / p.total * 100)}%)` : 'ไม่ได้บันทึก') + mood;
+  $('#barTip').textContent = `${fromKey(barSel).toLocaleDateString(LOC, {weekday: 'short', day: 'numeric', month: 'short'})} · ` +
+    (p ? `${p.done}/${p.total} (${Math.round(p.done / p.total * 100)}%)` : 'not logged') + mood;
 }
 $('#dayBars').addEventListener('click', e => {
   const b = e.target.closest('[data-k]'); if (!b) return;
@@ -489,15 +705,15 @@ function renderNotes(){
   const hits = keys.filter(k => !ql || ((state.days[k].note || '') + '\n' + (state.days[k].reflect || '')).toLowerCase().includes(ql));
   const re = q ? new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
   const hl = s => { const e = esc(s); return re ? e.replace(re, m => `<mark>${m}</mark>`) : e; };
-  $('#notesCount').textContent = q ? `พบ ${hits.length} วัน จากทั้งหมด ${keys.length} วัน` : `บันทึกทั้งหมด ${keys.length} วัน · แตะเพื่อเปิดวันนั้น`;
+  $('#notesCount').textContent = q ? `${hits.length} of ${keys.length} days match` : `${keys.length} days written · tap to open that day`;
   $('#notesList').innerHTML = hits.length ? hits.map(k => {
     const d = state.days[k];
     return `<li><button class="note" data-k="${k}">
-      <div class="d"><span>${fromKey(k).toLocaleDateString('th-TH', {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'})}</span><span>${d.mood ? MOODS[d.mood - 1].e : ''}</span></div>
+      <div class="d"><span>${fromKey(k).toLocaleDateString(LOC, {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'})}</span><span>${d.mood ? MOODS[d.mood - 1].e : ''}</span></div>
       ${d.note && d.note.trim() ? `<p>${hl(d.note)}</p>` : ''}
-      ${d.reflect && d.reflect.trim() ? `<p class="r">เช็กอิน: ${hl(d.reflect)}</p>` : ''}
+      ${d.reflect && d.reflect.trim() ? `<p class="r">Check-in: ${hl(d.reflect)}</p>` : ''}
     </button></li>`;
-  }).join('') : `<li class="card hint">${q ? 'ไม่พบคำนี้ในบันทึก' : 'ยังไม่มีบันทึก เขียนได้ที่ด้านล่างของหน้า “วันนี้”'}</li>`;
+  }).join('') : `<li class="card hint">${q ? 'No journal entries match' : 'No entries yet. Write at the bottom of the “Today” page.'}</li>`;
 }
 $('#search').addEventListener('input', renderNotes);
 $('#notesList').addEventListener('click', e => {
@@ -517,7 +733,7 @@ function mergeDayWithTemplate(k){
   Object.keys(d.status).forEach(id => { if (!d.tasks.some(t => t.id === id)) delete d.status[id]; });
 }
 function applyPreset(p){
-  commit(`ใช้${p.title.split(':')[0]}แล้ว`, () => {
+  commit(`Applied ${p.title.split(':')[0]}`, () => {
     const oldIds = new Set(Object.values(state.templates).flat().map(t => t.id));
     state.templates = {};
     for (let d = 0; d < 7; d++) state.templates[d] = p.templates[d].map(t => ({id: uid(), ...clone(t)}));
@@ -549,12 +765,12 @@ function renderPresetBanner(){
   el.hidden = !p;
   if (!p) return;
   const isUpdate = (p.replaces || []).some(id => state.presets[id] === 'applied');
-  el.innerHTML = `<h3>${isUpdate ? 'อัปเดตแผน' : 'มีแผนใหม่'}: ${esc(p.title)}</h3>
+  el.innerHTML = `<h3>${isUpdate ? 'Plan update' : 'New plan'}: ${esc(p.title)}</h3>
     ${isUpdate ? `<p class="hint" style="margin-top:4px">${esc(p.updateNote)}</p>` : ''}
     <ul>${p.points.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
-    <p class="hint">จะแทนตารางประจำสัปดาห์เดิม รายการที่ติ๊กไปแล้วยังอยู่ และกด “เลิกทำ” ได้ถ้าเปลี่ยนใจ</p>
-    <div class="stack" style="margin-top:10px"><button class="btn primary" data-preset="${p.id}" data-act="apply">ใช้แผนนี้</button>
-    <button class="btn" data-preset="${p.id}" data-act="skip">ไม่ใช้</button></div>`;
+    <p class="hint">Replaces your current weekly schedule. Ticked items stay, and you can tap “Undo” if you change your mind.</p>
+    <div class="stack" style="margin-top:10px"><button class="btn primary" data-preset="${p.id}" data-act="apply">Use this plan</button>
+    <button class="btn" data-preset="${p.id}" data-act="skip">Not now</button></div>`;
 }
 function onPresetClick(e){
   const b = e.target.closest('[data-preset]'); if (!b) return;
@@ -566,9 +782,11 @@ $('#presetBanner').addEventListener('click', onPresetClick);
 $('#presetList').addEventListener('click', onPresetClick);
 
 function renderAll(){
-  if (view === 'today'){ renderPresetBanner(); renderCalendar(); renderDeadlines(); renderDay(); renderWeek(); }
+  if (view === 'today'){ renderPresetBanner(); renderCoachToday(); renderCalendar(); renderDeadlines(); renderDay(); renderWeek(); }
   else if (view === 'stats') renderStats();
+  else if (view === 'coach') renderCoach();
   else renderNotes();
+  updateCoachDot();
   renderPill();
 }
 
@@ -602,7 +820,7 @@ function enableDrag(list, onDone){
   });
 }
 const reorder = (arr, ids) => ids.map(id => arr.find(x => x.id === id)).filter(Boolean).concat(arr.filter(x => !ids.includes(x.id)));
-enableDrag($('#tasks'), ids => commit('เรียงลำดับใหม่แล้ว', () => { const d = editDay(selected); d.tasks = reorder(d.tasks, ids); }));
+enableDrag($('#tasks'), ids => commit('Reordered', () => { const d = editDay(selected); d.tasks = reorder(d.tasks, ids); }));
 
 /* ================= events: today ================= */
 $('#grid').addEventListener('click', e => {
@@ -702,7 +920,7 @@ $('#dlForm').addEventListener('submit', e => {
   const title = $('#dlTitle').value.trim(); const date = $('#dlDate').value;
   if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
   const id = dlEditId, color = dlColor;
-  commit(id ? 'แก้ไขกำหนดการแล้ว' : null, () => {
+  commit(id ? 'Event updated' : null, () => {
     if (id){ const x = state.deadlines.find(y => y.id === id); if (x) Object.assign(x, {title, date, color}); }
     else state.deadlines.push({id: uid(), title, date, color, done: false});
   });
@@ -712,8 +930,8 @@ $('#dlList').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const id = b.closest('li').dataset.id; const x = state.deadlines.find(y => y.id === id); if (!x) return;
   if (b.dataset.act === 'dledit') return openDlForm(x);
-  if (b.dataset.act === 'dldone') commit(`เสร็จแล้ว: ${x.title} 🎉`, () => { state.deadlines.find(y => y.id === id).done = true; });
-  else commit(`ลบ “${x.title}” แล้ว`, () => { state.deadlines = state.deadlines.filter(y => y.id !== id); });
+  if (b.dataset.act === 'dldone') commit(`Done: ${x.title} 🎉`, () => { state.deadlines.find(y => y.id === id).done = true; });
+  else commit(`Deleted “${x.title}”`, () => { state.deadlines = state.deadlines.filter(y => y.id !== id); });
   if (dlEditId === id) closeDlForm();
 });
 
@@ -730,11 +948,11 @@ function openEditor(ctx){
   const t = ctx.id ? listFor(ctx, false).find(x => x.id === ctx.id)
                    : {title: '', cat: ctx.scope === 'flex' ? 'exercise' : 'other', min: '', timer: 0, subs: [], perWeek: 3};
   if (!t) return;
-  $('#edTitle').textContent = ctx.id ? 'แก้ไขรายการ' : (ctx.scope === 'flex' ? 'เพิ่มนิสัยแบบยืดหยุ่น' : 'เพิ่มรายการ');
+  $('#edTitle').textContent = ctx.id ? 'Edit task' : (ctx.scope === 'flex' ? 'Add flexible habit' : 'Add task');
   $('#edScope').textContent = ctx.scope === 'day'
-    ? `แก้เฉพาะ${fromKey(ctx.key).toLocaleDateString('th-TH', {weekday: 'long', day: 'numeric', month: 'short'})} (ตารางประจำสัปดาห์ไม่เปลี่ยน — แก้ตารางได้ที่ ⚙︎)`
-    : ctx.scope === 'tpl' ? `ตารางวัน${DOW_LONG[ctx.dow]} · มีผลกับวันที่ยังไม่เคยติ๊ก`
-    : 'ขึ้นทุกวันจนกว่าจะครบเป้าของสัปดาห์';
+    ? `Only for ${fromKey(ctx.key).toLocaleDateString(LOC, {weekday: 'long', day: 'numeric', month: 'short'})} (weekly schedule unchanged — edit it in ⚙︎)`
+    : ctx.scope === 'tpl' ? `${DOW_LONG[ctx.dow]} schedule · applies to days not yet ticked`
+    : 'Shows every day until the weekly target is met';
   $('#edName').value = t.title;
   $('#edCat').value = t.cat;
   $('#edMin').value = t.min || '';
@@ -759,7 +977,7 @@ $('#edForm').addEventListener('submit', e => {
     subs: $('#edSubs').value.split('\n').map(s => s.trim()).filter(Boolean)
   };
   if (ctx.scope === 'flex') data.perWeek = Math.max(1, Math.min(7, parseInt($('#edPerWeek').value, 10) || 1));
-  commit(ctx.id ? 'บันทึกการแก้ไขแล้ว' : 'เพิ่มรายการแล้ว', () => {
+  commit(ctx.id ? 'Saved' : 'Task added', () => {
     const list = listFor(ctx, true);
     if (ctx.id){
       const t = list.find(x => x.id === ctx.id); if (t) Object.assign(t, data);
@@ -772,7 +990,7 @@ $('#edForm').addEventListener('submit', e => {
 $('#edDelete').onclick = () => {
   const ctx = edCtx; if (!ctx || !ctx.id) return;
   const t = listFor(ctx, false).find(x => x.id === ctx.id); if (!t) return;
-  commit(`ลบ “${t.title}” แล้ว`, () => {
+  commit(`Deleted “${t.title}”`, () => {
     if (ctx.scope === 'day'){ const d = editDay(ctx.key); d.tasks = d.tasks.filter(x => x.id !== ctx.id); delete d.status[ctx.id]; delete d.sub[ctx.id]; }
     else if (ctx.scope === 'tpl') state.templates[ctx.dow] = state.templates[ctx.dow].filter(x => x.id !== ctx.id);
     else state.flex = state.flex.filter(x => x.id !== ctx.id);
@@ -789,24 +1007,38 @@ function tplRow(t, extra){
     ${extra === 'flex' ? '' : '<span class="handle" aria-hidden="true">⠿</span>'}
     <div class="body"><div class="title">${esc(t.title)}</div>
       <div class="meta"><span class="chip"><i style="background:${c.color}"></i>${c.label}</span>
-      ${extra === 'flex' ? `<span class="chip">${t.perWeek} ครั้ง/สัปดาห์</span>` : ''}
+      ${extra === 'flex' ? `<span class="chip">${t.perWeek}×/week</span>` : ''}
       ${t.timer ? `<span class="chip">⏱ ${t.timer}</span>` : ''}
-      ${t.subs.length ? `<span class="chip">☑ ${t.subs.length} ขั้น</span>` : ''}
-      ${t.min ? '<span class="chip">มีขั้นต่ำ</span>' : ''}</div></div>
-    <button class="act" data-act="edit" aria-label="แก้ไข ${esc(t.title)}">✎</button></li>`;
+      ${t.subs.length ? `<span class="chip">☑ ${t.subs.length} steps</span>` : ''}
+      ${t.min ? '<span class="chip">has minimum</span>' : ''}</div></div>
+    <button class="act" data-act="edit" aria-label="Edit ${esc(t.title)}">✎</button></li>`;
 }
 function renderSettings(){
   $('#tabs').innerHTML = WEEK_ORDER.map(d => `<button role="tab" data-d="${d}" aria-selected="${d === tplDay}">${DOW_SHORT[d]}</button>`).join('');
   const list = state.templates[tplDay];
-  $('#tplList').innerHTML = list.length ? list.map(t => tplRow(t)).join('') : '<li class="hint">วันนี้ยังไม่มีรายการ</li>';
-  $('#flexSetList').innerHTML = state.flex.length ? state.flex.map(t => tplRow(t, 'flex')).join('') : '<li class="hint">ยังไม่มี</li>';
+  $('#tplList').innerHTML = list.length ? list.map(t => tplRow(t)).join('') : '<li class="hint">No tasks on this day yet</li>';
+  $('#flexSetList').innerHTML = state.flex.length ? state.flex.map(t => tplRow(t, 'flex')).join('') : '<li class="hint">None yet</li>';
   $('#presetList').innerHTML = PRESETS.map(p => `<div class="tpl"><div class="body"><div class="title">${esc(p.title)}</div>
-      <div class="meta"><span class="chip">${state.presets[p.id] === 'applied' ? 'ใช้อยู่ ✓' : 'ยังไม่ได้ใช้'}</span></div></div>
-      <button class="btn small" data-preset="${p.id}" data-act="apply">${state.presets[p.id] === 'applied' ? 'ใช้ใหม่' : 'ใช้แผนนี้'}</button></div>`).join('');
+      <div class="meta"><span class="chip">${state.presets[p.id] === 'applied' ? 'In use ✓' : 'Not used'}</span></div></div>
+      <button class="btn small" data-preset="${p.id}" data-act="apply">${state.presets[p.id] === 'applied' ? 'Re-apply' : 'Use this plan'}</button></div>`).join('');
   $('#goalSet').innerHTML = GOAL_CATS.map(c =>
     `<label><span>${catOf(c).label}</span><input type="number" min="0" max="7" inputmode="numeric" data-c="${c}" value="${state.goals[c] || 0}"></label>`).join('');
 }
-$('#openSettings').onclick = () => { tplDay = fromKey(selected).getDay(); renderSettings(); $('#settings').hidden = false; lockScroll(true); };
+$('#openSettings').onclick = () => {
+  tplDay = fromKey(selected).getDay(); renderSettings();
+  $('#syncUrl').value = sync.url || ''; $('#syncSecret').value = sync.secret || ''; renderSyncStatus();
+  $('#settings').hidden = false; lockScroll(true);
+};
+$('#syncSave').onclick = () => {
+  const url = $('#syncUrl').value.trim(), secret = $('#syncSecret').value.trim();
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)){ $('#syncStatus').textContent = 'That doesn\'t look like an Apps Script web app URL (it should start with https://script.google.com/)'; return; }
+  if (!secret){ $('#syncStatus').textContent = 'Enter your secret key'; return; }
+  sync.url = url; sync.secret = secret; syncErr = ''; writeLS(SKEY, sync);
+  doSync();
+};
+$('#syncOff').onclick = () => {
+  sync = {}; writeLS(SKEY, sync); syncErr = ''; renderSyncStatus(); renderAll();
+};
 function closeSettings(){ $('#settings').hidden = true; lockScroll(false); renderAll(); }
 $('#closeSettings').onclick = closeSettings;
 $('#settings').addEventListener('click', e => { if (e.target.id === 'settings') closeSettings(); });
@@ -819,7 +1051,7 @@ $('#flexSetList').addEventListener('click', e => {
   const b = e.target.closest('[data-act=edit]'); if (!b) return;
   openEditor({scope: 'flex', id: b.closest('[data-id]').dataset.id});
 });
-enableDrag($('#tplList'), ids => { commit('เรียงลำดับใหม่แล้ว', () => { state.templates[tplDay] = reorder(state.templates[tplDay], ids); }); renderSettings(); });
+enableDrag($('#tplList'), ids => { commit('Reordered', () => { state.templates[tplDay] = reorder(state.templates[tplDay], ids); }); renderSettings(); });
 $('#addTpl').onclick = () => openEditor({scope: 'tpl', dow: tplDay, id: null});
 $('#addFlex').onclick = () => openEditor({scope: 'flex', id: null});
 $('#goalSet').addEventListener('change', e => {
@@ -830,11 +1062,11 @@ $('#goalSet').addEventListener('change', e => {
 });
 $('#applyTpl').onclick = () => {
   const date = fromKey(selected);
-  commit(`อัปเดต${date.toLocaleDateString('th-TH', {weekday: 'long', day: 'numeric', month: 'short'})}ตามตารางแล้ว`, () => mergeDayWithTemplate(selected));
+  commit(`Updated ${date.toLocaleDateString(LOC, {weekday: 'long', day: 'numeric', month: 'short'})} to match the schedule`, () => mergeDayWithTemplate(selected));
   closeSettings();
 };
 $('#resetTpl').onclick = () => {
-  commit('คืนค่าตารางเริ่มต้นแล้ว', () => { state.templates = defaultTemplates(); });
+  commit('Default schedule restored', () => { state.templates = defaultTemplates(); });
   renderSettings();
 };
 $('#exportBtn').onclick = () => {
@@ -852,9 +1084,9 @@ $('#importFile').onchange = e => {
     try {
       const s = JSON.parse(r.result);
       if (!valid(s)) throw new Error('bad');
-      commit(`นำเข้าข้อมูล ${Object.keys(s.days).length} วันแล้ว`, () => { state = migrate(s); });
+      commit(`Imported ${Object.keys(s.days).length} days`, () => { state = migrate(s); });
       closeSettings();
-    } catch (err) { alert('ไฟล์นี้ไม่ใช่ไฟล์สำรองของเช็กลิสต์'); }
+    } catch (err) { alert('This file is not a checklist backup.'); }
     finally { e.target.value = ''; }
   };
   r.readAsText(file);
@@ -886,7 +1118,7 @@ function beep(){
   } catch (e) {}
 }
 function startTimer(key, t, isFlex){
-  if (timer && !confirm(`กำลังจับเวลา “${timer.title}” อยู่ เริ่มอันใหม่แทนไหม?`)) return;
+  if (timer && !confirm(`A timer for “${timer.title}” is running. Start a new one instead?`)) return;
   ensureAudio();
   const dur = t.timer * 60000;
   timer = {key, id: t.id, flex: isFlex, title: t.title, dur, end: Date.now() + dur, remain: null};
@@ -913,10 +1145,10 @@ function tick(){
   if (timerDone){
     box.classList.add('done');
     $('#tmTitle').textContent = timerDone.title;
-    $('#tmTime').textContent = 'ครบ!';
+    $('#tmTime').textContent = 'Done!';
     $('#tmProg').style.strokeDashoffset = 0;
-    $('#tmHint').textContent = 'ครบเวลาแล้ว ติ๊กให้อัตโนมัติ 🎉';
-    $('#tmPause').textContent = 'ปิด'; $('#tmMin').hidden = true; $('#tmStop').hidden = true;
+    $('#tmHint').textContent = 'Time\'s up — ticked for you 🎉';
+    $('#tmPause').textContent = 'Close'; $('#tmMin').hidden = true; $('#tmStop').hidden = true;
     return;
   }
   if (!timer){ if (!$('#timerSheet').hidden) closeTimer(); renderPill(); return; }
@@ -926,15 +1158,15 @@ function tick(){
   $('#tmTitle').textContent = timer.title;
   $('#tmTime').textContent = mmss(r);
   $('#tmProg').style.strokeDashoffset = 326.73 * (r / timer.dur);
-  $('#tmHint').textContent = 'เปิดหน้าจอค้างไว้เพื่อให้มีเสียงเตือนตอนครบเวลา';
-  $('#tmPause').textContent = timer.remain != null ? 'ทำต่อ' : 'หยุดชั่วคราว';
+  $('#tmHint').textContent = 'Keep the screen on to hear the alarm when time\'s up';
+  $('#tmPause').textContent = timer.remain != null ? 'Resume' : 'Pause';
   $('#tmMin').hidden = false; $('#tmStop').hidden = false;
   renderPill();
 }
 function renderPill(){
   const show = !!timer && $('#timerSheet').hidden;
   $('#timerPill').hidden = !show;
-  if (show) $('#timerPill').textContent = `⏱ ${mmss(remaining())}${timer.remain != null ? ' (พัก)' : ''} · ${timer.title}`;
+  if (show) $('#timerPill').textContent = `⏱ ${mmss(remaining())}${timer.remain != null ? ' (paused)' : ''} · ${timer.title}`;
 }
 $('#tmPause').onclick = () => {
   if (timerDone) return closeTimer();
@@ -960,10 +1192,13 @@ document.addEventListener('visibilitychange', () => {
   }
   if (timer) tick();
   renderAll();
+  scheduleSync(300);
 });
 
 renderAll();
+renderSyncStatus();
 if (timer) renderPill();
+doSync();
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')){
   navigator.serviceWorker.register('sw.js').catch(() => {});

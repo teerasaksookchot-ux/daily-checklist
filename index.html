@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>เช็กลิสต์ประจำวัน</title>
+<title>Daily Checklist</title>
 <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#151716" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="เช็กลิสต์">
+<meta name="apple-mobile-web-app-title" content="Checklist">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -18,49 +18,50 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <h1 id="viewTitle">เช็กลิสต์ประจำวัน</h1>
+    <h1 id="viewTitle">Daily Checklist</h1>
     <div class="stack">
-      <button class="btn" id="todayBtn">วันนี้</button>
-      <button class="icon-btn" id="openSettings" aria-label="แก้ตารางและตั้งค่า">
+      <button class="btn" id="todayBtn">Today</button>
+      <button class="icon-btn" id="openSettings" aria-label="Edit schedule and settings">
         <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
       </button>
     </div>
   </header>
 
-  <div class="card warn" id="warn" hidden>บันทึกข้อมูลไม่ได้ (เบราว์เซอร์อาจอยู่ในโหมดส่วนตัว) — สิ่งที่ติ๊กจะหายเมื่อปิดหน้า</div>
+  <div class="card warn" id="warn" hidden>Can't save data (the browser may be in private mode). Anything you tick will be lost when you close the page.</div>
 
-  <!-- ===== วันนี้ ===== -->
+  <!-- ===== Today ===== -->
   <main id="view-today">
-    <section class="card banner" id="presetBanner" hidden aria-label="แผนใหม่"></section>
-    <section class="card" aria-label="ปฏิทิน">
+    <section class="card banner" id="presetBanner" hidden aria-label="New plan"></section>
+    <section class="card coachcard" id="coachToday" hidden aria-label="From your coach"></section>
+    <section class="card" aria-label="Calendar">
       <div class="calhead">
         <strong id="monthLabel"></strong>
         <div class="calnav">
-          <button class="icon-btn" id="prevM" aria-label="เดือนก่อน"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-          <button class="icon-btn" id="nextM" aria-label="เดือนถัดไป"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="icon-btn" id="prevM" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button class="icon-btn" id="nextM" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
         </div>
       </div>
-      <div class="dow"><span>จ</span><span>อ</span><span>พ</span><span>พฤ</span><span>ศ</span><span>ส</span><span>อา</span></div>
+      <div class="dow"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
       <div class="grid" id="grid"></div>
       <div class="legend">
-        <span><i style="background:var(--ok)"></i>วงเขียว = ทำไปแล้วกี่ส่วน</span>
-        <span><i class="dl-key" style="background:#d64545"></i><i class="dl-key" style="background:#e0a526"></i><i class="dl-key" style="background:#3a9a5f"></i>กำหนดการ (สีตามความสำคัญ)</span>
-        <span><i style="background:#7cbf6e"></i>จุดสี = อารมณ์</span>
+        <span><i style="background:var(--ok)"></i>Green ring = how much is done</span>
+        <span><i class="dl-key" style="background:#d64545"></i><i class="dl-key" style="background:#e0a526"></i><i class="dl-key" style="background:#3a9a5f"></i>Events (color = importance)</span>
+        <span><i style="background:#7cbf6e"></i>Dot = mood</span>
       </div>
     </section>
 
-    <section class="card" aria-label="กำหนดการเพิ่มเติม">
-      <div class="sechead"><h3>กำหนดการเพิ่มเติม</h3><button class="btn small" id="dlAddToggle">+ เพิ่ม</button></div>
+    <section class="card" aria-label="Upcoming events">
+      <div class="sechead"><h3>Upcoming events</h3><button class="btn small" id="dlAddToggle">+ Add</button></div>
       <form class="dlform" id="dlForm" hidden autocomplete="off">
-        <input type="text" id="dlTitle" placeholder="เช่น สอบกลางภาค, ส่งรายงาน, นัดหมอ" aria-label="ชื่อกำหนดการ">
-        <input type="date" id="dlDate" aria-label="วันที่">
-        <div class="colorpick" id="dlColors" role="radiogroup" aria-label="ความสำคัญ"></div>
-        <div class="stack"><button class="btn primary" type="submit">บันทึก</button><button class="btn" type="button" id="dlCancel">ยกเลิก</button></div>
+        <input type="text" id="dlTitle" placeholder="e.g. Midterm exam, report due, doctor" aria-label="Event name">
+        <input type="date" id="dlDate" aria-label="Date">
+        <div class="colorpick" id="dlColors" role="radiogroup" aria-label="Importance"></div>
+        <div class="stack"><button class="btn primary" type="submit">Save</button><button class="btn" type="button" id="dlCancel">Cancel</button></div>
       </form>
       <ul class="dllist" id="dlList"></ul>
     </section>
 
-    <section class="card" aria-label="รายการของวันที่เลือก">
+    <section class="card" aria-label="Tasks for the selected day">
       <div class="dayhead">
         <h2><span id="dayTitle"></span><span class="rel" id="relDay" hidden></span></h2>
         <span class="count" id="dayCount"></span>
@@ -69,164 +70,184 @@
       <ul class="tasks" id="tasks"></ul>
 
       <div id="flexWrap" hidden>
-        <h4 class="subhead">นิสัยแบบยืดหยุ่น <span>ทำวันไหนก็ได้ให้ครบตามเป้าสัปดาห์</span></h4>
+        <h4 class="subhead">Flexible habits <span>Do them any day to hit the weekly target</span></h4>
         <ul class="tasks" id="flexList"></ul>
         <p class="hint" id="flexDone" hidden></p>
       </div>
 
       <form class="add" id="addForm" autocomplete="off">
-        <label class="visually-hidden" for="addTitle">เพิ่มรายการเฉพาะวันนี้</label>
-        <input type="text" id="addTitle" placeholder="+ เพิ่มรายการเฉพาะวันนี้" enterkeyhint="done">
-        <select id="addCat" aria-label="หมวด"></select>
-        <button class="btn primary" type="submit">เพิ่ม</button>
+        <label class="visually-hidden" for="addTitle">Add a task for this day only</label>
+        <input type="text" id="addTitle" placeholder="+ Add a task for this day" enterkeyhint="done">
+        <select id="addCat" aria-label="Category"></select>
+        <button class="btn primary" type="submit">Add</button>
       </form>
-      <p class="hint">แตะวงกลม = ทำเต็ม · ปุ่ม “ขั้นต่ำ” = วันยุ่งทำฉบับสั้น · ▶ = จับเวลา · ✎ = แก้ไข · ลาก ⠿ เพื่อเรียงลำดับ</p>
+      <p class="hint">Tap the circle = done · “Minimum” = short version for busy days · ▶ = timer · ✎ = edit · drag ⠿ to reorder</p>
 
-      <label class="lbl">วันนี้อารมณ์เป็นอย่างไร?</label>
-      <div class="moods" id="moods" role="radiogroup" aria-label="อารมณ์วันนี้"></div>
+      <label class="lbl">How are you feeling today?</label>
+      <div class="moods" id="moods" role="radiogroup" aria-label="Today's mood"></div>
 
-      <label class="lbl" for="note">บันทึกวันนี้ (อารมณ์ / สิ่งที่เรียนรู้ / EQ)</label>
-      <textarea id="note" placeholder="เกิดอะไรขึ้น · รู้สึกอย่างไร · ข้อเท็จจริงคืออะไร · ครั้งหน้าจะตอบสนองอย่างไร"></textarea>
+      <label class="lbl" for="note">Journal</label>
+      <textarea id="note" class="journal" placeholder="Write in English or 中文 — what happened, how you felt, what you learned, what's on your mind."></textarea>
+      <p class="hint" id="syncHint"></p>
 
       <div id="reflectWrap" hidden>
-        <label class="lbl" for="reflect">เช็กอินวันอาทิตย์: กิจกรรมไหนหนักเกินไป และสัปดาห์หน้าจะปรับอย่างไร?</label>
+        <label class="lbl" for="reflect">Sunday check-in: what felt too heavy this week, and what will you adjust next week?</label>
         <textarea id="reflect"></textarea>
       </div>
     </section>
 
-    <section class="card" aria-label="สรุปสัปดาห์">
-      <div class="weekhead"><h3>สรุปสัปดาห์นี้</h3><span id="weekRange"></span></div>
+    <section class="card" aria-label="This week">
+      <div class="weekhead"><h3>This week</h3><span id="weekRange"></span></div>
       <div id="goals"></div>
       <div class="dots" id="activeDots"></div>
     </section>
   </main>
 
-  <!-- ===== สถิติ ===== -->
+  <!-- ===== Stats ===== -->
   <main id="view-stats" hidden>
     <section class="card">
       <div class="calhead">
         <strong id="statMonthLabel"></strong>
         <div class="calnav">
-          <button class="icon-btn" id="statPrev" aria-label="เดือนก่อน"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-          <button class="icon-btn" id="statNext" aria-label="เดือนถัดไป"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="icon-btn" id="statPrev" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button class="icon-btn" id="statNext" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
         </div>
       </div>
       <div class="tiles" id="statTiles"></div>
     </section>
 
     <section class="card">
-      <h3 class="cardtitle">ทำได้กี่ % ในแต่ละวัน</h3>
-      <p class="hint" id="barTip">แตะแท่งเพื่อดูรายละเอียดของวันนั้น</p>
+      <h3 class="cardtitle">Completion per day</h3>
+      <p class="hint" id="barTip">Tap a bar to see that day</p>
       <div class="daybars" id="dayBars"></div>
       <div class="axis" id="dayAxis"></div>
     </section>
 
     <section class="card">
-      <h3 class="cardtitle">ความแข็งแรงของนิสัย</h3>
-      <p class="hint">คิดจากความสม่ำเสมอย้อนหลังทุกสัปดาห์ พลาดสัปดาห์เดียวคะแนนลดนิดเดียว ไม่รีเซ็ตเป็นศูนย์ · แท่งเล็ก = 8 สัปดาห์ล่าสุด</p>
+      <h3 class="cardtitle">Habit strength</h3>
+      <p class="hint">Based on consistency across all past weeks. Missing one week only lowers it a little; it never resets to zero · small bars = last 8 weeks</p>
       <div id="strengthList"></div>
     </section>
 
     <section class="card">
-      <h3 class="cardtitle">รายหมวด เดือนนี้ เทียบเดือนก่อน</h3>
+      <h3 class="cardtitle">By category: this month vs last month</h3>
       <table class="tbl" id="catTable"></table>
     </section>
 
     <section class="card">
-      <h3 class="cardtitle">อารมณ์กับการลงมือทำ</h3>
+      <h3 class="cardtitle">Mood and getting things done</h3>
       <div id="moodInsight"></div>
     </section>
   </main>
 
-  <!-- ===== บันทึก ===== -->
+  <!-- ===== Journal history ===== -->
   <main id="view-notes" hidden>
     <section class="card">
-      <label class="visually-hidden" for="search">ค้นหาบันทึก</label>
-      <input type="search" id="search" placeholder="ค้นหาในบันทึก เช่น เครียด, สอบ" autocomplete="off">
+      <label class="visually-hidden" for="search">Search journal</label>
+      <input type="search" id="search" placeholder="Search your journal, e.g. stress, exam" autocomplete="off">
       <p class="hint" id="notesCount"></p>
     </section>
     <ul class="notes" id="notesList"></ul>
   </main>
+
+  <!-- ===== Coach ===== -->
+  <main id="view-coach" hidden>
+    <div id="coachList"></div>
+  </main>
 </div>
 
 <!-- tab bar -->
-<nav class="tabbar" aria-label="เมนูหลัก">
+<nav class="tabbar" aria-label="Main menu">
   <div class="in">
     <button class="tab" data-view="today" aria-current="page">
-      <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9 14.5l2 2 4-4"/></svg>วันนี้</button>
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M9 14.5l2 2 4-4"/></svg>Today</button>
+    <button class="tab" data-view="coach">
+      <svg viewBox="0 0 24 24"><path d="M4 5.5h16v10H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>Coach<span class="tabdot" id="coachDot" hidden></span></button>
     <button class="tab" data-view="stats">
-      <svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>สถิติ</button>
+      <svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Stats</button>
     <button class="tab" data-view="notes">
-      <svg viewBox="0 0 24 24"><path d="M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 20z"/><path d="M9 11h7M9 15h7"/></svg>บันทึก</button>
+      <svg viewBox="0 0 24 24"><path d="M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 20z"/><path d="M9 11h7M9 15h7"/></svg>Journal</button>
   </div>
 </nav>
 
 <!-- timer pill + toast -->
 <button class="pill" id="timerPill" hidden></button>
-<div class="toast" id="toast" hidden role="status"><span id="toastMsg"></span><button id="undoBtn">เลิกทำ</button></div>
+<div class="toast" id="toast" hidden role="status"><span id="toastMsg"></span><button id="undoBtn">Undo</button></div>
 
 <!-- settings sheet -->
 <div class="overlay" id="settings" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
     <div class="top">
-      <h2 id="setTitle">ตั้งค่า</h2>
-      <button class="btn" id="closeSettings">เสร็จ</button>
+      <h2 id="setTitle">Settings</h2>
+      <button class="btn" id="closeSettings">Done</button>
     </div>
 
-    <h3>แผนสำเร็จรูป</h3>
-    <p class="hint">ใช้แล้วจะแทนตารางประจำสัปดาห์และเพิ่มกำหนดการให้ กด “เลิกทำ” ได้ถ้าเปลี่ยนใจ</p>
+    <h3>Cloud sync &amp; coach (Google)</h3>
+    <p class="hint">Saves your data to your own Google Drive so every device stays in sync and Claude can read your journal to coach you. Paste the Apps Script web app URL and your secret key.</p>
+    <label class="lbl" for="syncUrl">Apps Script web app URL</label>
+    <input type="url" id="syncUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
+    <label class="lbl" for="syncSecret">Secret key</label>
+    <input type="password" id="syncSecret" autocomplete="off" spellcheck="false">
+    <div class="stack" style="margin-top:10px">
+      <button class="btn primary" id="syncSave">Save &amp; sync now</button>
+      <button class="btn ghost" id="syncOff">Turn off</button>
+    </div>
+    <p class="hint" id="syncStatus"></p>
+
+    <h3>Ready-made plans</h3>
+    <p class="hint">Replaces your weekly schedule and adds events. Tap “Undo” if you change your mind.</p>
     <div id="presetList" style="margin-top:8px"></div>
 
-    <h3>ตารางประจำสัปดาห์</h3>
-    <p class="hint">มีผลกับวันที่ยังไม่เคยติ๊ก วันที่บันทึกแล้วจะไม่เปลี่ยน (กดปุ่ม “อัปเดตวันที่เลือก” ถ้าต้องการ)</p>
+    <h3>Weekly schedule</h3>
+    <p class="hint">Applies to days you haven't ticked yet. Days already saved don't change (use “Update selected day” if you want them to).</p>
     <div class="tabs" id="tabs" role="tablist"></div>
     <ul class="tpllist" id="tplList"></ul>
     <div class="stack">
-      <button class="btn" id="addTpl">+ เพิ่มรายการ</button>
-      <button class="btn ghost" id="applyTpl">อัปเดตวันที่เลือกให้ตรงตาราง</button>
+      <button class="btn" id="addTpl">+ Add task</button>
+      <button class="btn ghost" id="applyTpl">Update selected day to match schedule</button>
     </div>
 
-    <h3>นิสัยแบบยืดหยุ่น</h3>
-    <p class="hint">เช่น “ออกกำลังกาย 3 ครั้ง/สัปดาห์ วันไหนก็ได้” จะขึ้นทุกวันจนกว่าจะครบเป้า ถ้าจันทร์พลาด ทำอังคารแทนได้</p>
+    <h3>Flexible habits</h3>
+    <p class="hint">e.g. “Exercise 3×/week, any day”. Shows up every day until you hit the target. Missed Monday? Do it Tuesday.</p>
     <ul class="tpllist" id="flexSetList"></ul>
-    <button class="btn" id="addFlex">+ เพิ่มนิสัยแบบยืดหยุ่น</button>
+    <button class="btn" id="addFlex">+ Add flexible habit</button>
 
-    <h3>เป้าหมายต่อสัปดาห์ (จำนวนวัน)</h3>
-    <p class="hint">ใช้ในสรุปสัปดาห์และคะแนนความแข็งแรงนิสัย ใส่ 0 = ไม่ติดตามหมวดนั้น</p>
+    <h3>Weekly goals (days)</h3>
+    <p class="hint">Used in the weekly summary and habit strength. 0 = don't track that category.</p>
     <div class="goalset" id="goalSet"></div>
 
-    <h3>ตั้งแจ้งเตือนบนไอโฟน</h3>
+    <h3>iPhone reminders</h3>
     <details class="guide">
-      <summary>วิธีที่ 1: แอปเตือนความจำ (ง่ายและชัวร์ที่สุด)</summary>
+      <summary>Option 1: Reminders app (simplest, most reliable)</summary>
       <ol>
-        <li>เปิดแอป <b>เตือนความจำ</b> (Reminders) → กด <b>รายการใหม่</b></li>
-        <li>พิมพ์ เช่น “เปิดเช็กลิสต์ประจำวัน”</li>
-        <li>กดไอคอน ⓘ → เปิด <b>วันที่</b> และ <b>เวลา</b> → ตั้งเวลา เช่น 20:00</li>
-        <li><b>ทำซ้ำ</b> → เลือก <b>ทุกวัน</b> → กด <b>เสร็จสิ้น</b></li>
-        <li>พอแจ้งเตือนเด้ง ให้เปิดแอปเช็กลิสต์จากหน้าจอโฮม</li>
+        <li>Open <b>Reminders</b> → tap <b>New Reminder</b></li>
+        <li>Type e.g. “Open Daily Checklist”</li>
+        <li>Tap ⓘ → turn on <b>Date</b> and <b>Time</b> → set e.g. 20:00</li>
+        <li><b>Repeat</b> → <b>Daily</b> → <b>Done</b></li>
+        <li>When it fires, open the checklist from your home screen</li>
       </ol>
     </details>
     <details class="guide">
-      <summary>วิธีที่ 2: แอปคำสั่งลัด (Shortcuts)</summary>
+      <summary>Option 2: Shortcuts app</summary>
       <ol>
-        <li>เปิดแอป <b>คำสั่งลัด</b> → แท็บ <b>ระบบอัตโนมัติ</b> → กด <b>+</b></li>
-        <li>เลือก <b>เวลาของวัน</b> → ตั้งเวลาและ <b>ทุกวัน</b> → เลือก <b>เรียกใช้ทันที</b></li>
-        <li>เพิ่มการทำงาน <b>แสดงการแจ้งเตือน</b> แล้วพิมพ์ข้อความเตือน</li>
-        <li>ถ้าในการทำงาน <b>เปิดแอป</b> มี “เช็กลิสต์” ให้เลือก ก็ใช้แทนได้</li>
+        <li>Open <b>Shortcuts</b> → <b>Automation</b> tab → tap <b>+</b></li>
+        <li>Choose <b>Time of Day</b> → set the time and <b>Daily</b> → <b>Run Immediately</b></li>
+        <li>Add the action <b>Show Notification</b> and type your message</li>
+        <li>If <b>Open App</b> lists “Checklist”, you can use that instead</li>
       </ol>
-      <p class="hint">อย่าใช้ “เปิด URL” เพราะจะเปิดใน Safari ซึ่งเก็บข้อมูลแยกจากแอปบนหน้าจอโฮม · ถ้าเครื่องล็อกอยู่นาน ๆ แจ้งเตือนแบบนี้อาจไม่ทำงาน</p>
+      <p class="hint">Don't use “Open URL”: it opens Safari, which keeps data separately from the home-screen app · if the phone stays locked for a long time this may not fire</p>
     </details>
 
-    <h3>สำรองข้อมูล</h3>
-    <p class="hint">ข้อมูลเก็บอยู่ในเครื่องนี้เท่านั้น แนะนำให้ส่งออกเก็บไว้ในแอป Files เดือนละครั้ง</p>
+    <h3>Backup</h3>
+    <p class="hint" id="backupHint">Without cloud sync, data lives only on this device. Export a backup to the Files app about once a month.</p>
     <div class="stack" style="margin-top:8px">
-      <button class="btn" id="exportBtn">ส่งออกไฟล์สำรอง</button>
-      <button class="btn" id="importBtn">นำเข้าไฟล์สำรอง</button>
+      <button class="btn" id="exportBtn">Export backup</button>
+      <button class="btn" id="importBtn">Import backup</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
 
-    <h3>รีเซ็ต</h3>
-    <button class="btn danger" id="resetTpl">คืนค่าตารางเริ่มต้น</button>
+    <h3>Reset</h3>
+    <button class="btn danger" id="resetTpl">Restore default schedule</button>
   </div>
 </div>
 
@@ -234,27 +255,27 @@
 <div class="overlay" id="editor" hidden>
   <form class="sheet" id="edForm" role="dialog" aria-modal="true" aria-labelledby="edTitle" autocomplete="off">
     <div class="top">
-      <h2 id="edTitle">แก้ไขรายการ</h2>
-      <button class="btn" type="button" id="edCancel">ยกเลิก</button>
+      <h2 id="edTitle">Edit task</h2>
+      <button class="btn" type="button" id="edCancel">Cancel</button>
     </div>
     <p class="hint" id="edScope"></p>
-    <label class="lbl" for="edName">ชื่อรายการ</label>
+    <label class="lbl" for="edName">Task name</label>
     <input type="text" id="edName" required>
-    <label class="lbl" for="edCat">หมวด</label>
+    <label class="lbl" for="edCat">Category</label>
     <select id="edCat"></select>
     <div id="edPerWeekWrap">
-      <label class="lbl" for="edPerWeek">เป้ากี่ครั้งต่อสัปดาห์</label>
+      <label class="lbl" for="edPerWeek">Target times per week</label>
       <input type="number" id="edPerWeek" min="1" max="7" inputmode="numeric">
     </div>
-    <label class="lbl" for="edMin">ฉบับขั้นต่ำ (วันยุ่ง)</label>
-    <input type="text" id="edMin" placeholder="เช่น ทบทวนคำศัพท์ 5 นาที">
-    <label class="lbl" for="edTimer">ตัวจับเวลา (นาที, 0 = ไม่ใช้)</label>
+    <label class="lbl" for="edMin">Minimum version (busy days)</label>
+    <input type="text" id="edMin" placeholder="e.g. Review vocab for 5 min">
+    <label class="lbl" for="edTimer">Timer (minutes, 0 = none)</label>
     <input type="number" id="edTimer" min="0" max="180" inputmode="numeric">
-    <label class="lbl" for="edSubs">ขั้นตอนย่อย (บรรทัดละ 1 ขั้น)</label>
-    <textarea id="edSubs" placeholder="ทวนคำศัพท์ 5 นาที&#10;ทวนไวยากรณ์ 5 นาที&#10;แต่งประโยค 5 นาที"></textarea>
+    <label class="lbl" for="edSubs">Steps (one per line)</label>
+    <textarea id="edSubs" placeholder="Review vocab 5 min&#10;Review grammar 5 min&#10;Write sentences 5 min"></textarea>
     <div class="stack" style="margin-top:16px">
-      <button class="btn primary" type="submit">บันทึก</button>
-      <button class="btn danger" type="button" id="edDelete">ลบรายการนี้</button>
+      <button class="btn primary" type="submit">Save</button>
+      <button class="btn danger" type="button" id="edDelete">Delete task</button>
     </div>
   </form>
 </div>
@@ -267,11 +288,11 @@
       <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="tm-track"/><circle cx="60" cy="60" r="52" class="tm-prog" id="tmProg"/></svg>
       <span id="tmTime">00:00</span>
     </div>
-    <p class="hint" id="tmHint">เปิดหน้าจอค้างไว้เพื่อให้มีเสียงเตือนตอนครบเวลา</p>
+    <p class="hint" id="tmHint">Keep the screen on to hear the alarm when time's up</p>
     <div class="stack center">
-      <button class="btn primary" id="tmPause">หยุดชั่วคราว</button>
-      <button class="btn" id="tmMin">ย่อ</button>
-      <button class="btn danger" id="tmStop">ยกเลิก</button>
+      <button class="btn primary" id="tmPause">Pause</button>
+      <button class="btn" id="tmMin">Minimize</button>
+      <button class="btn danger" id="tmStop">Cancel</button>
     </div>
   </div>
 </div>
