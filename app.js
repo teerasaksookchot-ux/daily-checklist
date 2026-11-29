@@ -779,16 +779,21 @@ function renderStats(){
   $('#catTable').innerHTML = `<thead><tr><th>Category</th><th>This month (days)</th><th>Goal/week</th><th>Last month</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No data yet</td></tr>'}</tbody>`;
 
   // mood insight
-  const withMood = keys.filter(k => state.days[k] && state.days[k].mood);
-  const good = withMood.filter(k => state.days[k].mood >= 4), low = withMood.filter(k => state.days[k].mood <= 2);
-  const avgOf = ks => ks.length ? Math.round(ks.reduce((a, k) => a + pct(k), 0) / ks.length * 100) : null;
-  if (withMood.length < 3){
-    $('#moodInsight').innerHTML = `<p class="hint">Mood logged ${withMood.length}/3 days</p>`;
+  // bar chart: average % of tasks done per mood level — only days that have both a mood and tasks
+  const both = keys.filter(k => state.days[k] && state.days[k].mood && progress(k));
+  if (both.length < 3){
+    $('#moodInsight').innerHTML = `<p class="hint">${both.length}/3 days with mood + tasks</p>`;
   } else {
-    const g = avgOf(good), l = avgOf(low);
+    const groups = MOODS.map(m => {
+      const ks = both.filter(k => state.days[k].mood === m.v);
+      return {m, n: ks.length, avg: ks.length ? Math.round(ks.reduce((a, k) => a + pct(k), 0) / ks.length * 100) : 0};
+    }).filter(g => g.n);
+    const label = groups.map(g => `${g.m.l}: ${g.avg}% done (${g.n} ${g.n === 1 ? 'day' : 'days'})`).join('; ');
     $('#moodInsight').innerHTML = `
-      <p class="insight">Good-mood days 🙂😄 (${good.length}): average completion <b>${g == null ? '–' : g + '%'}</b></p>
-      <p class="insight">Low-mood days 😞🙁 (${low.length}): average completion <b>${l == null ? '–' : l + '%'}</b></p>`;
+      <div class="mchart" role="img" aria-label="Average tasks done by mood. ${label}">
+        <div class="mplot">${groups.map(g => `<div class="mcol"><b style="bottom:${g.avg}%">${g.avg}%</b><i style="height:${Math.max(g.avg, 1.5)}%"></i></div>`).join('')}</div>
+        <div class="mx">${groups.map(g => `<span><em>${g.m.e}</em>${g.n}d</span>`).join('')}</div>
+      </div>`;
   }
 }
 function updateBarTip(){

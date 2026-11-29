@@ -216,6 +216,17 @@ ul.subs li{margin:2px 0}
 .legend.swatches i{margin:0; box-shadow:none}
 .legend i{display:inline-block; width:10px; height:10px; border-radius:2px; vertical-align:-1px; margin-right:4px; box-shadow:inset 0 0 0 1px var(--line)}
 
+/* mood vs tasks bar chart */
+.mchart{margin-top:6px}
+.mplot{position:relative; height:140px; margin-top:20px; display:flex; justify-content:space-around; align-items:flex-end; gap:8px;
+  border-bottom:1px solid var(--line); background:linear-gradient(to top, transparent calc(50% - .5px), var(--line) calc(50% - .5px), var(--line) calc(50% + .5px), transparent calc(50% + .5px))}
+.mcol{position:relative; flex:1; max-width:44px; height:100%}
+.mcol i{position:absolute; left:0; right:0; bottom:0; background:var(--accent); border-radius:4px 4px 0 0}
+.mcol b{position:absolute; left:50%; transform:translate(-50%, -4px); font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap}
+.mx{display:flex; justify-content:space-around; gap:8px; margin-top:4px}
+.mx span{flex:1; max-width:44px; display:flex; flex-direction:column; align-items:center; font-size:11px; color:var(--muted)}
+.mx em{font-style:normal; font-size:18px; line-height:1.3}
+
 /* journal: today card + folded weeks */
 .nlist{list-style:none; margin:0; padding:0}
 .jweek{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:10px; overflow:hidden}
