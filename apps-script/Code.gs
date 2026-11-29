@@ -1,65 +1,168 @@
 /**
  * Daily Checklist — cloud sync backend (Google Apps Script).
  *
- * Stores the app's data as "checklist-data.json" in a Drive folder named "Daily Checklist",
- * and returns the coach messages Claude writes to "coach.json".
+ * What it stores (in a Drive folder "Daily Checklist" that this script creates):
+ *   checklist-data.json  — the app's data (tasks, journal, mood, schedule)
+ *   coach.json           — messages from your Claude coach
+ *   coach-profile.md     — Claude's running notes about you (continuity between runs)
+ *
+ * Security model
+ *   - Drive permission is "drive.file": the script can only see files IT created,
+ *     never the rest of your Drive (see appsscript.json).
+ *   - Two separate keys, kept in Script Properties (never in this file):
+ *       SECRET        — the app's key: full sync (read + write your data).
+ *       COACH_SECRET  — Claude's key: read your data, write ONLY coach messages + profile.
+ *                       A leaked coach key can't change or delete your data.
+ *   - Request size limits, input validation, keys compared in constant time.
+ *   - If a key may have leaked: run rotateSecret() or rotateCoachSecret(),
+ *     then put the new key where it's used. The old key stops working at once.
  *
  * Setup (once):
- *   1. Run setup() from the editor and allow access. Copy the secret key from the log.
+ *   1. Run setup() from the editor and allow access. Copy both keys from the log.
  *   2. Deploy > New deployment > Web app: Execute as "Me", Who has access "Anyone".
- *   3. Paste the web app URL + secret key into the app (⚙︎ > Cloud sync).
- * The secret is kept in Script Properties, never in this file.
+ *   3. Paste the web app URL + SECRET into the app (⚙︎ > Cloud sync).
+ *   4. Give the URL + COACH_SECRET to the Claude scheduled task (as a secret, not in the prompt).
+ *
+ * API (POST, body = JSON sent as text/plain):
+ *   {secret, state?}                                  app sync  → {ok, state, coach}
+ *   {coachSecret, action:'coach_get', days?}          Claude    → {ok, state, coach, profile}
+ *   {coachSecret, action:'coach_post', message}       Claude    → {ok, count}
+ *       message = {date:'YYYY-MM-DD', kind:'daily'|'weekly'|'note', title, body}
+ *   {coachSecret, action:'profile_set', profile}      Claude    → {ok}
  */
 
 const FOLDER_NAME = 'Daily Checklist';
-const DATA_FILE = 'checklist-data.json';
-const COACH_FILE = 'coach.json';
+const FILES = {
+  data:    {name: 'checklist-data.json', mime: 'application/json'},
+  coach:   {name: 'coach.json',          mime: 'application/json'},
+  profile: {name: 'coach-profile.md',    mime: 'text/markdown'},
+};
+const LIMITS = {
+  body: 5 * 1024 * 1024,   // whole request: 5 MB (years of journal fit well under this)
+  title: 200,
+  msgBody: 20000,          // one coach message
+  profile: 100000,         // coach-profile.md
+  keepMessages: 200,       // older coach messages are dropped
+};
+const DRIVE = 'https://www.googleapis.com/drive/v3/files';
+const UPLOAD = 'https://www.googleapis.com/upload/drive/v3/files';
+
+/* ---------- run these from the editor ---------- */
 
 function setup() {
   const props = PropertiesService.getScriptProperties();
-  let secret = props.getProperty('SECRET');
-  if (!secret) {
-    secret = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
-    props.setProperty('SECRET', secret);
-  }
-  const folder = folder_();
-  if (!findFile_(COACH_FILE, folder)) {
-    folder.createFile(COACH_FILE, JSON.stringify({updated: null, messages: []}, null, 1), 'application/json');
-  }
-  Logger.log('Folder: ' + folder.getUrl());
-  Logger.log('YOUR SECRET KEY (paste into the app): ' + secret);
+  if (!props.getProperty('SECRET')) props.setProperty('SECRET', newKey_());
+  if (!props.getProperty('COACH_SECRET')) props.setProperty('COACH_SECRET', newKey_());
+  const folderId = folderId_();
+  if (!readText_('coach')) writeText_('coach', JSON.stringify({updated: null, messages: []}, null, 1));
+  if (readText_('profile') === null) writeText_('profile', '# About me (kept by my Claude coach)\n');
+  Logger.log('Folder: https://drive.google.com/drive/folders/' + folderId);
+  Logger.log('APP KEY (paste into the app ⚙︎): ' + props.getProperty('SECRET'));
+  Logger.log('COACH KEY (for the Claude scheduled task): ' + props.getProperty('COACH_SECRET'));
 }
 
+/** New app key. Paste it into the app on every device afterwards. */
+function rotateSecret() {
+  const k = newKey_();
+  PropertiesService.getScriptProperties().setProperty('SECRET', k);
+  Logger.log('NEW APP KEY: ' + k);
+}
+
+/** New coach key. Update it in the Claude scheduled task afterwards. */
+function rotateCoachSecret() {
+  const k = newKey_();
+  PropertiesService.getScriptProperties().setProperty('COACH_SECRET', k);
+  Logger.log('NEW COACH KEY: ' + k);
+}
+
+/* ---------- web app ---------- */
+
 function doGet() {
-  return out_({ok: true, app: 'daily-checklist', hint: 'Sync endpoint is working. The app talks to it with POST.'});
+  return out_({ok: true, app: 'daily-checklist'});
 }
 
 function doPost(e) {
+  if (!e || !e.postData || !e.postData.contents) return out_({ok: false, error: 'bad_request'});
+  if (e.postData.contents.length > LIMITS.body) return out_({ok: false, error: 'too_large'});
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return out_({ok: false, error: 'bad_request'}); }
-  const secret = PropertiesService.getScriptProperties().getProperty('SECRET');
-  if (!secret || !req || req.secret !== secret) return out_({ok: false, error: 'unauthorized'});
+  if (!req || typeof req !== 'object') return out_({ok: false, error: 'bad_request'});
+
+  const props = PropertiesService.getScriptProperties();
+  const isApp = safeEq_(req.secret, props.getProperty('SECRET'));
+  const isCoach = !isApp && safeEq_(req.coachSecret, props.getProperty('COACH_SECRET'));
+  if (!isApp && !isCoach) return out_({ok: false, error: 'unauthorized'});
 
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  if (!lock.tryLock(20000)) return out_({ok: false, error: 'busy'});
   try {
-    const folder = folder_();
-    const dataFile = findFile_(DATA_FILE, folder);
-    const stored = dataFile ? readJson_(dataFile) : null;
-    let merged = stored;
-    if (req.state && req.state.days) {
-      merged = mergeStates_(stored, req.state);
-      merged.syncedAt = new Date().toISOString();
-      const text = JSON.stringify(merged);
-      if (dataFile) dataFile.setContent(text);
-      else folder.createFile(DATA_FILE, text, 'application/json');
+    if (isApp) return out_(appSync_(req));
+    switch (req.action) {
+      case 'coach_get':   return out_(coachGet_(req));
+      case 'coach_post':  return out_(coachPost_(req));
+      case 'profile_set': return out_(profileSet_(req));
+      default:            return out_({ok: false, error: 'unknown_action'});
     }
-    // coach.json may be (re)created by Claude anywhere in Drive — use the newest one.
-    const coachFile = findFile_(COACH_FILE, null);
-    return out_({ok: true, state: merged, coach: coachFile ? readJson_(coachFile) : null});
+  } catch (err) {
+    console.error(err);
+    return out_({ok: false, error: 'server_error'});
   } finally {
     lock.releaseLock();
   }
+}
+
+function appSync_(req) {
+  let merged = readJson_('data');
+  if (req.state !== undefined) {
+    if (!validState_(req.state)) return {ok: false, error: 'bad_state'};
+    merged = mergeStates_(merged, req.state);
+    merged.syncedAt = new Date().toISOString();
+    writeText_('data', JSON.stringify(merged));
+  }
+  return {ok: true, state: merged, coach: readJson_('coach')};
+}
+
+function coachGet_(req) {
+  const state = readJson_('data');
+  const days = Number(req.days);
+  if (state && state.days && days > 0 && days <= 3660) {
+    const from = Utilities.formatDate(new Date(Date.now() - days * 86400000), 'Asia/Bangkok', 'yyyy-MM-dd');
+    const kept = {};
+    Object.keys(state.days).forEach(k => { if (k >= from) kept[k] = state.days[k]; });
+    state.days = kept;
+  }
+  return {ok: true, state: state, coach: readJson_('coach'), profile: readText_('profile') || ''};
+}
+
+function coachPost_(req) {
+  const m = req.message;
+  if (!m || typeof m !== 'object') return {ok: false, error: 'bad_message'};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(m.date || ''))) return {ok: false, error: 'bad_date'};
+  if (['daily', 'weekly', 'note'].indexOf(m.kind) < 0) return {ok: false, error: 'bad_kind'};
+  const title = String(m.title || '').slice(0, LIMITS.title);
+  const body = String(m.body || '');
+  if (!title && !body) return {ok: false, error: 'empty_message'};
+  if (body.length > LIMITS.msgBody) return {ok: false, error: 'too_large'};
+
+  const coach = readJson_('coach') || {};
+  const list = Array.isArray(coach.messages) ? coach.messages : [];
+  list.unshift({date: m.date, kind: m.kind, at: new Date().toISOString(), title: title, body: body});
+  const doc = {updated: new Date().toISOString(), messages: list.slice(0, LIMITS.keepMessages)};
+  writeText_('coach', JSON.stringify(doc, null, 1));
+  return {ok: true, count: doc.messages.length};
+}
+
+function profileSet_(req) {
+  if (typeof req.profile !== 'string' || !req.profile.trim()) return {ok: false, error: 'bad_profile'};
+  if (req.profile.length > LIMITS.profile) return {ok: false, error: 'too_large'};
+  writeText_('profile', req.profile);
+  return {ok: true};
+}
+
+function validState_(s) {
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return false;
+  if (!s.days || typeof s.days !== 'object' || Array.isArray(s.days)) return false;
+  return Object.keys(s.days).every(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && s.days[k] && typeof s.days[k] === 'object');
 }
 
 /* Same merge rule as the app: each day and the settings block keep whichever side changed last. */
@@ -80,24 +183,87 @@ function mergeStates_(a, b) {
   return out;
 }
 
-function folder_() {
-  const it = DriveApp.getFoldersByName(FOLDER_NAME);
-  return it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER_NAME);
+/* ---------- Drive (drive.file scope: only files this script created) ---------- */
+
+function api_(method, url, payload, contentType) {
+  const opt = {method: method, headers: {Authorization: 'Bearer ' + ScriptApp.getOAuthToken()}, muteHttpExceptions: true};
+  if (payload !== undefined) { opt.payload = payload; opt.contentType = contentType || 'application/json'; }
+  const res = UrlFetchApp.fetch(url, opt);
+  return {code: res.getResponseCode(), text: res.getContentText('UTF-8')};
 }
 
-function findFile_(name, folder) {
-  const it = folder ? folder.getFilesByName(name) : DriveApp.getFilesByName(name);
-  let best = null;
-  while (it.hasNext()) {
-    const f = it.next();
-    if (f.isTrashed()) continue;
-    if (!best || f.getLastUpdated() > best.getLastUpdated()) best = f;
+function alive_(id) {
+  if (!id) return false;
+  const r = api_('get', DRIVE + '/' + encodeURIComponent(id) + '?fields=id,trashed');
+  return r.code === 200 && !JSON.parse(r.text).trashed;
+}
+
+function folderId_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('FOLDER_ID');
+  if (alive_(id)) return id;
+  const r = api_('post', DRIVE + '?fields=id', JSON.stringify({name: FOLDER_NAME, mimeType: 'application/vnd.google-apps.folder'}));
+  if (r.code !== 200) throw new Error('folder create failed: ' + r.code + ' ' + r.text);
+  const newId = JSON.parse(r.text).id;
+  props.setProperty('FOLDER_ID', newId);
+  return newId;
+}
+
+function fileId_(key) {
+  const id = PropertiesService.getScriptProperties().getProperty('FILE_' + key);
+  return alive_(id) ? id : null;
+}
+
+function readText_(key) {
+  const id = fileId_(key);
+  if (!id) return null;
+  const r = api_('get', DRIVE + '/' + encodeURIComponent(id) + '?alt=media');
+  if (r.code !== 200) throw new Error('read failed: ' + r.code);
+  return r.text;
+}
+
+function readJson_(key) {
+  const t = readText_(key);
+  if (t === null) return null;
+  try { return JSON.parse(t); } catch (err) { return null; }
+}
+
+function writeText_(key, text) {
+  const f = FILES[key];
+  const id = fileId_(key);
+  if (id) {
+    const r = api_('patch', UPLOAD + '/' + encodeURIComponent(id) + '?uploadType=media', utf8_(text), f.mime + '; charset=UTF-8');
+    if (r.code !== 200) throw new Error('write failed: ' + r.code + ' ' + r.text);
+    return;
   }
-  return best;
+  const boundary = 'b' + Utilities.getUuid().replace(/-/g, '');
+  const meta = JSON.stringify({name: f.name, mimeType: f.mime, parents: [folderId_()]});
+  const body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta +
+    '\r\n--' + boundary + '\r\nContent-Type: ' + f.mime + '; charset=UTF-8\r\n\r\n' + text +
+    '\r\n--' + boundary + '--';
+  const r = api_('post', UPLOAD + '?uploadType=multipart&fields=id', utf8_(body), 'multipart/related; boundary=' + boundary);
+  if (r.code !== 200) throw new Error('create failed: ' + r.code + ' ' + r.text);
+  PropertiesService.getScriptProperties().setProperty('FILE_' + key, JSON.parse(r.text).id);
 }
 
-function readJson_(file) {
-  try { return JSON.parse(file.getBlob().getDataAsString('UTF-8')); } catch (err) { return null; }
+/* ---------- helpers ---------- */
+
+/** Text → UTF-8 bytes, so Thai / Chinese journal text is stored exactly. */
+function utf8_(text) {
+  return Utilities.newBlob('').setDataFromString(text, 'UTF-8').getBytes();
+}
+
+function newKey_() {
+  // 256 random bits from two UUIDs (UUID v4 = 122 random bits each) → 64 hex chars
+  return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+}
+
+/** Compare keys without leaking how many leading characters matched. */
+function safeEq_(given, expected) {
+  if (typeof given !== 'string' || typeof expected !== 'string' || !expected) return false;
+  let diff = given.length ^ expected.length;
+  for (let i = 0; i < expected.length; i++) diff |= (given.charCodeAt(i % (given.length || 1)) || 0) ^ expected.charCodeAt(i);
+  return diff === 0;
 }
 
 function out_(obj) {

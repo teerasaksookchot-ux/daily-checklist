@@ -290,7 +290,7 @@ async function doSync(){
     if ('coach' in data){ coach = data.coach || null; writeLS(CKEY, coach); renderCoachBits(); }
     sync.last = Date.now(); syncErr = ''; writeLS(SKEY, sync);
   } catch (e) {
-    syncErr = e.message === 'unauthorized' ? 'Wrong secret key — check it in ⚙︎' : 'Sync failed — will retry';
+    syncErr = {unauthorized: 'Wrong secret key — check it in ⚙︎', too_large: 'Data too large to sync (over 5 MB) — export a backup'}[e.message] || 'Sync failed — will retry';
   } finally {
     syncing = false; renderSyncStatus();
     if (syncAgain){ syncAgain = false; scheduleSync(1500); }
