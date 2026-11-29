@@ -702,30 +702,67 @@ $('#statPrev').onclick = () => { statMonth = new Date(statMonth.getFullYear(), s
 $('#statNext').onclick = () => { statMonth = new Date(statMonth.getFullYear(), statMonth.getMonth() + 1, 1); renderStats(); };
 
 /* ================= render: notes ================= */
+// Collapsed by default: a "Today" overview card, then one folded card per week.
+const openWeeks = new Set(), openNotes = new Set();
+const hasEntry = d => d && ((d.note && d.note.trim()) || (d.reflect && d.reflect.trim()) || d.mood);
+const notePreview = d => ((d.note || '').trim() || (d.reflect || '').trim()).replace(/\s+/g, ' ');
+const moodAvgOf = ks => { const m = ks.map(k => state.days[k].mood).filter(Boolean); return m.length ? m.reduce((a, b) => a + b, 0) / m.length : 0; };
+function noteItem(k, hl, open, label){
+  const d = state.days[k], p = progress(k);
+  const meta = [d.mood ? MOODS[d.mood - 1].e : '', p && p.total ? `${p.done}/${p.total} done` : ''].filter(Boolean).join(' · ');
+  const prev = notePreview(d);
+  return `<li class="nitem${open ? ' open' : ''}">
+    <button class="nhead" data-toggle="${k}" aria-expanded="${open}">
+      <span class="nd">${label || fromKey(k).toLocaleDateString(LOC, {weekday: 'short', day: 'numeric', month: 'short'})}</span>
+      <span class="nm">${meta}<b class="chev" aria-hidden="true">›</b></span>
+      ${open ? '' : `<span class="np">${prev ? hl(prev) : 'Mood only — no journal'}</span>`}
+    </button>
+    ${open ? `<div class="nbody">
+      ${d.note && d.note.trim() ? `<p>${hl(d.note)}</p>` : ''}
+      ${d.reflect && d.reflect.trim() ? `<p class="r">Check-in: ${hl(d.reflect)}</p>` : ''}
+      <button class="btn small" data-k="${k}">Open this day</button>
+    </div>` : ''}
+  </li>`;
+}
 function renderNotes(){
   const q = $('#search').value.trim();
   const ql = q.toLowerCase();
-  const keys = Object.keys(state.days).filter(k => {
-    const d = state.days[k];
-    return (d.note && d.note.trim()) || (d.reflect && d.reflect.trim()) || d.mood;
-  }).sort().reverse();
-  const hits = keys.filter(k => !ql || ((state.days[k].note || '') + '\n' + (state.days[k].reflect || '')).toLowerCase().includes(ql));
+  const keys = Object.keys(state.days).filter(k => hasEntry(state.days[k])).sort().reverse();
+  const match = k => ((state.days[k].note || '') + '\n' + (state.days[k].reflect || '')).toLowerCase().includes(ql);
+  const hits = ql ? keys.filter(match) : keys;
   const re = q ? new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
   const hl = s => { const e = esc(s); return re ? e.replace(re, m => `<mark>${m}</mark>`) : e; };
-  $('#notesCount').textContent = q ? `${hits.length} of ${keys.length} days match` : `${keys.length} days written · tap to open that day`;
-  $('#notesList').innerHTML = hits.length ? hits.map(k => {
-    const d = state.days[k];
-    return `<li><button class="note" data-k="${k}">
-      <div class="d"><span>${fromKey(k).toLocaleDateString(LOC, {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'})}</span><span>${d.mood ? MOODS[d.mood - 1].e : ''}</span></div>
-      ${d.note && d.note.trim() ? `<p>${hl(d.note)}</p>` : ''}
-      ${d.reflect && d.reflect.trim() ? `<p class="r">Check-in: ${hl(d.reflect)}</p>` : ''}
-    </button></li>`;
-  }).join('') : `<li class="card hint">${q ? 'No journal entries match' : 'No entries yet. Write at the bottom of the “Today” page.'}</li>`;
+  $('#notesCount').textContent = q ? `${hits.length} of ${keys.length} days match` : `${keys.length} days written · tap a week to open it`;
+
+  const tk = todayKey(), thisMon = weekKeys(tk)[0], lastMon = weekKeys(keyOf(addDays(fromKey(tk), -7)))[0];
+  let html = '';
+  if (!q){
+    const td = state.days[tk];
+    html += `<section class="card jtoday"><div class="sechead"><h3>Today</h3><span class="hint">${fromKey(tk).toLocaleDateString(LOC, {weekday: 'long', day: 'numeric', month: 'short'})}</span></div>` +
+      (hasEntry(td) ? `<ul class="nlist">${noteItem(tk, hl, openNotes.has(tk), 'Your journal')}</ul>`
+        : `<p class="hint">No journal yet today.</p><button class="btn small" data-k="${tk}">Write today's journal</button>`) + `</section>`;
+  }
+  const weeks = {};
+  hits.filter(k => q || k !== tk).forEach(k => { const w = weekKeys(k)[0]; (weeks[w] = weeks[w] || []).push(k); });
+  html += Object.keys(weeks).sort().reverse().map(w => {
+    const ks = weeks[w], open = !!q || openWeeks.has(w), wk = weekKeys(w), avg = moodAvgOf(ks);
+    const label = w === thisMon ? 'This week' : w === lastMon ? 'Last week' : `${fmtShort(wk[0])} – ${fmtShort(wk[6])}`;
+    const sub = (w === thisMon || w === lastMon ? `${fmtShort(wk[0])} – ${fmtShort(wk[6])} · ` : '') +
+      `${ks.length} ${ks.length === 1 ? 'day' : 'days'}` + (avg ? ` · ${MOODS[Math.round(avg) - 1].e} ${avg.toFixed(1)}` : '');
+    return `<section class="jweek${open ? ' open' : ''}">
+      <button class="whead" data-week="${w}" aria-expanded="${open}"><span><b>${label}</b><span class="wm">${sub}</span></span><b class="chev" aria-hidden="true">›</b></button>
+      ${open ? `<ul class="nlist">${ks.map(k => noteItem(k, hl, !!q || openNotes.has(k))).join('')}</ul>` : ''}
+    </section>`;
+  }).join('');
+  if (!hits.length && (q || !keys.length)) html += `<p class="card hint">${q ? 'No journal entries match' : 'No entries yet. Write at the bottom of the “Today” page.'}</p>`;
+  $('#notesList').innerHTML = html;
 }
 $('#search').addEventListener('input', renderNotes);
 $('#notesList').addEventListener('click', e => {
-  const b = e.target.closest('[data-k]'); if (!b) return;
-  selected = b.dataset.k; const d = fromKey(selected); calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
+  const t = e.target.closest('[data-toggle],[data-week],[data-k]'); if (!t) return;
+  if (t.dataset.toggle){ const k = t.dataset.toggle; openNotes.has(k) ? openNotes.delete(k) : openNotes.add(k); renderNotes(); return; }
+  if (t.dataset.week){ const w = t.dataset.week; openWeeks.has(w) ? openWeeks.delete(w) : openWeeks.add(w); renderNotes(); return; }
+  selected = t.dataset.k; const d = fromKey(selected); calMonth = new Date(d.getFullYear(), d.getMonth(), 1);
   setView('today');
 });
 

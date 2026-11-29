@@ -191,11 +191,23 @@ ul.subs li{margin:2px 0}
 .insight b{font-variant-numeric:tabular-nums}
 
 /* notes */
-ul.notes{list-style:none; margin:0; padding:0}
-.note{display:block; width:100%; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; margin-bottom:10px}
-.note .d{display:flex; justify-content:space-between; font-size:14px; color:var(--muted); margin-bottom:4px}
-.note p{margin:4px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px}
-.note p.r{color:var(--muted)}
+/* journal: today card + folded weeks */
+.nlist{list-style:none; margin:0; padding:0}
+.jweek{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:10px; overflow:hidden}
+.whead{display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; padding:12px 14px; background:transparent; border:0; text-align:left; color:var(--text); font-size:15px}
+.whead .wm{display:block; font-size:13px; color:var(--muted); margin-top:2px}
+.chev{display:inline-block; color:var(--muted); font-size:18px; line-height:1; transition:transform .15s; margin-left:6px}
+.jweek.open > .whead .chev, .nitem.open .nhead .chev{transform:rotate(90deg)}
+.jweek .nlist{border-top:1px solid var(--line)}
+.nitem + .nitem{border-top:1px solid var(--line)}
+.nhead{display:grid; grid-template-columns:1fr auto; gap:2px 8px; align-items:center; width:100%; padding:10px 14px; background:transparent; border:0; text-align:left; color:var(--text)}
+.nd{font-size:14px; font-weight:600}
+.nm{font-size:13px; color:var(--muted); white-space:nowrap}
+.np{grid-column:1 / -1; min-width:0; font-size:14px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.nbody{padding:0 14px 12px}
+.nbody p{margin:2px 0 10px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px}
+.nbody p.r{color:var(--muted)}
+.jtoday .nhead, .jtoday .nbody{padding-left:0; padding-right:0}
 mark{background:var(--min-soft); color:inherit; border-radius:3px; padding:0 1px}
 
 /* tab bar */
