@@ -323,6 +323,13 @@ function fmtBody(text){
   lines.forEach(raw => {
     const l = raw.trim();
     const li = /^[-•*]\s+/.test(l);
+    const tr = /^~\s*/.test(l); // "~ ..." = Thai translation of the line above, shown muted under it
+    if (tr){
+      const t = `<span class="tr">${inline(l.replace(/^~\s*/, ''))}</span>`;
+      if (/<\/(li|p)>$/.test(html)) html = html.replace(/<\/(li|p)>$/, `<br>${t}</$1>`);
+      else html += `<p>${t}</p>`;
+      return;
+    }
     if (list && !li){ html += '</ul>'; list = false; }
     if (!l) return;
     if (li){ if (!list){ html += '<ul>'; list = true; } html += `<li>${inline(l.replace(/^[-•*]\s+/, ''))}</li>`; }

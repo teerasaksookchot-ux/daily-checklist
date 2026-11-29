@@ -261,6 +261,7 @@ textarea.journal{min-height:180px; line-height:1.5}
 .coachbody ul{margin:6px 0; padding-left:20px}
 .coachbody li{margin:3px 0}
 .coachbody h4{margin:12px 0 4px; font-size:15px}
+.coachbody .tr{display:block; color:var(--muted); font-size:14px; line-height:1.5; margin-top:1px}
 .coachbody.clamp{max-height:9.5em; overflow:hidden; -webkit-mask-image:linear-gradient(#000 70%, transparent); mask-image:linear-gradient(#000 70%, transparent); margin-bottom:8px}
 .coachmsg h3{margin:8px 0 2px}
 .coachmsg.weekly{border-color:var(--accent); background:var(--accent-soft)}
