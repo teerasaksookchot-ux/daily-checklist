@@ -344,12 +344,14 @@ function fmtBody(text){
   if (list) html += '</ul>';
   return html;
 }
-/* A coach message can carry a plan: <!--plan {"id","title","match","task","days":{"YYYY-MM-DD":{"title","subs":[]}},"deadlines":[{"replace","title","date","color"}]} -->
+/* A coach message can carry a plan: <!--plan {"id","title","match","task","days":{"YYYY-MM-DD":{"title","subs":[]} | {"remove":true}},"deadlines":[{"replace","title","date","color"}]} -->
    Each plan is applied once per account (state.plans[id]); it fills that day's matching task's subtasks and never touches ticked tasks. */
 const PLAN_RE = /<!--plan\s*([\s\S]*?)-->/g;
 function coachPlans(){
   const out = [];
-  (coach && Array.isArray(coach.messages) ? coach.messages : []).forEach(m => {
+  // oldest first, so a newer plan wins over an older one
+  (coach && Array.isArray(coach.messages) ? coach.messages : []).filter(Boolean).slice()
+    .sort((x, y) => String(x.at || '').localeCompare(String(y.at || ''))).forEach(m => {
     String((m && m.body) || '').replace(PLAN_RE, (_, j) => {
       try { const p = JSON.parse(j); if (p && typeof p.id === 'string' && p.days && typeof p.days === 'object') out.push(p); } catch (e) {}
       return '';
@@ -364,7 +366,14 @@ function applyCoachPlans(){
     todo.forEach(p => {
       const match = t => String(t.title || '').toLowerCase().includes(String(p.match || 'MMIT').toLowerCase());
       Object.entries(p.days).forEach(([k, v]) => {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v || !Array.isArray(v.subs)) return;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v) return;
+        if (v.remove){ // take the matching task off that day (unless already ticked)
+          const d = state.days[k] ? state.days[k] : (peekDay(k).tasks.some(match) ? editDay(k) : null);
+          const t = d && d.tasks.find(match);
+          if (t && !d.status[t.id]){ d.tasks = d.tasks.filter(x => x !== t); delete d.sub[t.id]; }
+          return;
+        }
+        if (!Array.isArray(v.subs)) return;
         const d = editDay(k);
         let t = d.tasks.find(match);
         if (!t){ t = {id: uid(), ...T(String(p.task || 'MMIT project'), 'project')}; d.tasks.push(t); }
