@@ -75,6 +75,12 @@ function rotateCoachSecret() {
   Logger.log('NEW COACH KEY: ' + k);
 }
 
+/** Delete all coach messages (editor only — not reachable from the web). The profile is kept. */
+function clearCoachMessages() {
+  writeText_('coach', JSON.stringify({updated: new Date().toISOString(), messages: []}, null, 1));
+  Logger.log('All coach messages deleted.');
+}
+
 /* ---------- web app ---------- */
 
 function doGet() {
