@@ -421,14 +421,33 @@ function renderCoach(){
     : !msgs.length
     ? `<section class="card"><h3>Your coach</h3><p class="hint">No messages yet · next plan at 6:00</p></section>`
     : '';
-  $('#coachList').innerHTML = intro + msgs.slice(0, 40).map(m => `
+  const fmtDate = m => m.date && /^\d{4}-\d{2}-\d{2}$/.test(m.date) ? fromKey(m.date).toLocaleDateString(LOC, {weekday: 'short', day: 'numeric', month: 'short'}) : '';
+  const top = msgs.length ? msgs.filter(m => m.date === msgs[0].date) : [];
+  const older = msgs.slice(top.length, 40);
+  $('#coachList').innerHTML = intro + top.map(m => `
     <section class="card coachmsg ${m.kind === 'weekly' ? 'weekly' : ''}">
-      <div class="cm-meta"><span class="badge ok">${esc(KIND[m.kind] || 'Note')}</span><span>${m.date && /^\d{4}-\d{2}-\d{2}$/.test(m.date) ? fromKey(m.date).toLocaleDateString(LOC, {weekday: 'short', day: 'numeric', month: 'short'}) : ''}</span></div>
+      <div class="cm-meta"><span class="badge ok">${esc(KIND[m.kind] || 'Note')}</span><span>${fmtDate(m)}</span></div>
       ${m.title ? `<h3>${esc(m.title)}</h3>` : ''}
       <div class="coachbody">${fmtBody(m.body)}</div>
-    </section>`).join('');
+    </section>`).join('') + (older.length ? `
+    <section class="card coachold"><h3>Earlier</h3><ul class="nlist">${older.map(m => {
+      const k = msgKey(m), open = openCoach.has(k);
+      return `<li class="nitem${open ? ' open' : ''}">
+        <button class="nhead" data-cm="${esc(k)}" aria-expanded="${open}">
+          <span class="nd">${fmtDate(m)}</span>
+          <span class="nm">${esc(KIND[m.kind] || 'Note')}<b class="chev" aria-hidden="true">›</b></span>
+          <span class="np">${esc(m.title || '')}</span>
+        </button>
+        ${open ? `<div class="coachbody cmbody">${fmtBody(m.body)}</div>` : ''}
+      </li>`;
+    }).join('')}</ul></section>` : '');
 }
-$('#coachList').addEventListener('click', e => { if (e.target.closest('[data-open]')) $('#openSettings').click(); });
+const openCoach = new Set();
+$('#coachList').addEventListener('click', e => {
+  if (e.target.closest('[data-open]')) return $('#openSettings').click();
+  const b = e.target.closest('[data-cm]'); if (!b) return;
+  const k = b.dataset.cm; openCoach.has(k) ? openCoach.delete(k) : openCoach.add(k); renderCoach();
+});
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
 
 /* ---- undo ---- */

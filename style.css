@@ -314,4 +314,9 @@ textarea.journal{min-height:180px; line-height:1.5}
 .coachbody.clamp{max-height:9.5em; overflow:hidden; -webkit-mask-image:linear-gradient(#000 70%, transparent); mask-image:linear-gradient(#000 70%, transparent); margin-bottom:8px}
 .coachmsg h3{margin:8px 0 2px}
 .coachmsg.weekly{border-color:var(--accent); background:var(--accent-soft)}
+.coachold{padding-bottom:4px}
+.coachold h3{margin:0 0 6px}
+.coachold .nlist{list-style:none; margin:0 -14px; padding:0; border-top:1px solid var(--line)}
+.coachold .np{white-space:normal; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical}
+.cmbody{padding:0 14px 12px}
 .cm-meta{display:flex; gap:8px; align-items:center; font-size:13px; color:var(--muted)}
