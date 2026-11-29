@@ -105,6 +105,31 @@
 
   <!-- ===== Stats ===== -->
   <main id="view-stats" hidden>
+    <section class="card" id="lifeCard">
+      <div class="sechead">
+        <h3 class="cardtitle">Your life in weeks</h3>
+        <div class="seg" id="lifeMode" role="radiogroup" aria-label="Color weeks by">
+          <button role="radio" data-m="tasks">Tasks</button><button role="radio" data-m="mood">Mood</button>
+        </div>
+      </div>
+      <div id="lifeSetup" hidden>
+        <p class="hint">Each box is one week of your life. Enter your birthday to see yours. It stays in your own data only.</p>
+        <label class="lbl" for="lifeBirth">Your birthday</label>
+        <input type="date" id="lifeBirth">
+        <button class="btn small primary" id="lifeSave" style="margin-top:10px">Show my weeks</button>
+      </div>
+      <div id="lifeBody" hidden>
+        <p class="lifebig" id="lifeLeft"></p>
+        <p class="hint" id="lifeSub"></p>
+        <label class="lbl" for="lifeYears">Life expectancy: <b id="lifeYearsVal"></b> years</label>
+        <input type="range" id="lifeYears" min="50" max="110" step="1">
+        <div class="legend" id="lifeLegend"></div>
+        <p class="hint lifetip" id="lifeTip">Tap a week to see it</p>
+        <div class="lifewrap"><div class="lifeages" id="lifeAges"></div><div class="lifegrid" id="lifeGrid"></div></div>
+        <button class="btn small ghost" id="lifeEdit" style="margin-top:8px">Change birthday</button>
+      </div>
+    </section>
+
     <section class="card">
       <div class="calhead">
         <strong id="statMonthLabel"></strong>

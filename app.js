@@ -189,6 +189,9 @@ function migrate(s){
   };
   if (!s.goals || typeof s.goals !== 'object') s.goals = {...DEFAULT_GOALS};
   GOAL_CATS.forEach(c => { if (typeof s.goals[c] !== 'number') s.goals[c] = DEFAULT_GOALS[c]; });
+  if (!s.life || typeof s.life !== 'object') s.life = {birth: '', years: 80, mode: 'tasks'};
+  if (!(s.life.years >= 50 && s.life.years <= 110)) s.life.years = 80;
+  if (s.life.mode !== 'mood') s.life.mode = 'tasks';
   if (!Array.isArray(s.flex)) s.flex = [];
   if (!s.presets || typeof s.presets !== 'object') s.presets = {};
   if (!Array.isArray(s.deadlines)) s.deadlines = [];
@@ -622,7 +625,112 @@ function monthKeys(monthDate, clipToToday){
   return out;
 }
 
+/* ================= life in weeks ================= */
+// One box = one week. Each row = one year of age (52 boxes, starting on that year's birthday).
+// Before the first day logged in the app: one calm color. From then on: real colors (tasks % or mood).
+const TASK_SHADES = ['#cfe9d3', '#97d1a3', '#56ae70', '#2c7f4b'];
+const DAY_MS = 86400000;
+let lifeSel = null, lifeYearsLive = null;
+const bdayAt = (b, age) => new Date(b.getFullYear() + age, b.getMonth(), b.getDate());
+function lifeBox(b, age, w){
+  const start = addDays(bdayAt(b, age), w * 7);
+  const end = w === 51 ? bdayAt(b, age + 1) : addDays(start, 7); // last box runs to the next birthday
+  return {start, end};
+}
+function lifeWeekData(start, end){
+  let done = 0, total = 0, logged = 0; const moods = [];
+  for (let d = start; d < end; d = addDays(d, 1)){
+    const k = keyOf(d), day = state.days[k];
+    if (!day) continue;
+    const p = progress(k), wrote = (day.note && day.note.trim()) || day.mood;
+    if (!(p && p.done) && !wrote) continue;
+    logged++;
+    if (p){ done += p.done; total += p.total; }
+    if (day.mood) moods.push(day.mood);
+  }
+  return {logged, pct: total ? done / total : null, mood: moods.length ? moods.reduce((a, c) => a + c, 0) / moods.length : null};
+}
+function lifeColor(data){
+  if (state.life.mode === 'mood') return data.mood ? MOODS[Math.round(data.mood) - 1].c : null;
+  if (data.pct == null) return data.logged ? TASK_SHADES[0] : null;
+  return TASK_SHADES[Math.min(3, Math.floor(data.pct * 4))];
+}
+function lifeAppStart(){ // first day with anything logged
+  const first = Object.keys(state.days).filter(k => { const d = state.days[k], p = progress(k); return (p && p.done) || (d.note && d.note.trim()) || d.mood; }).sort()[0];
+  return fromKey(first || todayKey());
+}
+function renderLife(){
+  const L = state.life;
+  $$('#lifeMode button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.m === L.mode)));
+  const hasBirth = /^\d{4}-\d{2}-\d{2}$/.test(L.birth) && L.birth < todayKey();
+  $('#lifeSetup').hidden = hasBirth; $('#lifeBody').hidden = !hasBirth; $('#lifeMode').hidden = !hasBirth;
+  if (!hasBirth){ $('#lifeBirth').value = L.birth || ''; return; }
+
+  const years = lifeYearsLive || L.years;
+  const b = fromKey(L.birth), today = fromKey(todayKey());
+  const appStart = lifeAppStart();
+  const lived = Math.floor((today - b) / DAY_MS), left = Math.max(0, Math.round((bdayAt(b, years) - today) / DAY_MS));
+  let age = today.getFullYear() - b.getFullYear(); if (bdayAt(b, age) > today) age--;
+
+  $('#lifeYears').value = years; $('#lifeYearsVal').textContent = years;
+  $('#lifeLeft').innerHTML = `<b>${Math.floor(left / 7).toLocaleString('en-US')}</b> weeks left <span>(= ${left.toLocaleString('en-US')} days)</span>`;
+  $('#lifeSub').textContent = `Age ${age} · ${Math.floor(lived / 7).toLocaleString('en-US')} weeks lived · ${Math.min(100, Math.round(lived / (lived + left) * 100))}% of ${years} years`;
+
+  let html = '', ages = '';
+  for (let y = 0; y < years; y++){
+    ages += `<span>${y % 10 === 0 ? y : ''}</span>`;
+    for (let w = 0; w < 52; w++){
+      const {start, end} = lifeBox(b, y, w);
+      let cls = 'fut', style = '';
+      if (start > today) cls = 'fut';
+      else if (end > today) { cls = 'now'; const c = lifeColor(lifeWeekData(start, end)); if (c) style = `background:${c}`; }
+      else if (end <= appStart) cls = 'past';
+      else { const c = lifeColor(lifeWeekData(start, end)); cls = c ? 'real' : 'miss'; if (c) style = `background:${c}`; }
+      const i = y * 52 + w;
+      html += `<i class="${cls}${lifeSel === i ? ' sel' : ''}" data-i="${i}"${style ? ` style="${style}"` : ''}></i>`;
+    }
+  }
+  $('#lifeGrid').innerHTML = html; $('#lifeAges').innerHTML = ages;
+  const sw = c => `<span><i style="background:${c}"></i>`;
+  $('#lifeLegend').innerHTML = `<span><i class="past"></i>Before the app</span>` +
+    (L.mode === 'mood' ? MOODS.map(m => `${sw(m.c)}${m.e}</span>`).join('') : `${sw(TASK_SHADES[0])}Few done</span>${sw(TASK_SHADES[3])}Most done</span>`) +
+    `<span><i class="miss"></i>Not logged</span><span><i class="now"></i>This week</span>`;
+  updateLifeTip();
+}
+function updateLifeTip(){
+  if (lifeSel == null || !state.life.birth){ $('#lifeTip').textContent = 'Tap a week to see it'; return; }
+  const b = fromKey(state.life.birth), y = Math.floor(lifeSel / 52), w = lifeSel % 52;
+  const {start, end} = lifeBox(b, y, w), today = fromKey(todayKey());
+  const range = `${fmtShort(keyOf(start))} – ${fmtShort(keyOf(addDays(end, -1)))} ${addDays(end, -1).getFullYear()}`;
+  let info;
+  if (start > today) info = 'still ahead of you';
+  else if (end <= lifeAppStart()) info = 'before you started the app';
+  else { const d = lifeWeekData(start, end);
+    info = d.logged ? [`${d.logged} ${d.logged === 1 ? 'day' : 'days'} logged`, d.pct != null ? `${Math.round(d.pct * 100)}% done` : '', d.mood ? `mood ${MOODS[Math.round(d.mood) - 1].e} ${d.mood.toFixed(1)}` : ''].filter(Boolean).join(' · ')
+      : 'nothing logged in the app'; }
+  $('#lifeTip').textContent = `Age ${y}, week ${w + 1} · ${range} · ${info}`;
+}
+$('#lifeGrid').addEventListener('click', e => {
+  const c = e.target.closest('[data-i]'); if (!c) return;
+  const i = +c.dataset.i; const old = $('#lifeGrid .sel'); if (old) old.classList.remove('sel');
+  lifeSel = lifeSel === i ? null : i; if (lifeSel != null) c.classList.add('sel');
+  updateLifeTip();
+});
+$('#lifeMode').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === state.life.mode) return;
+  commit(null, () => { state.life.mode = b.dataset.m; });
+});
+$('#lifeYears').addEventListener('input', e => { lifeYearsLive = +e.target.value; renderLife(); });
+$('#lifeYears').addEventListener('change', e => { const v = +e.target.value; lifeYearsLive = null; commit(null, () => { state.life.years = v; }); });
+$('#lifeSave').onclick = () => {
+  const v = $('#lifeBirth').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v >= todayKey()) { $('#lifeBirth').focus(); return; }
+  commit('Birthday saved', () => { state.life.birth = v; });
+};
+$('#lifeEdit').onclick = () => { $('#lifeSetup').hidden = false; $('#lifeBody').hidden = true; $('#lifeBirth').value = state.life.birth; };
+
 function renderStats(){
+  renderLife();
   $('#statMonthLabel').textContent = statMonth.toLocaleDateString(LOC, {month: 'long', year: 'numeric'});
   const keys = monthKeys(statMonth, true);
   const allKeys = monthKeys(statMonth, false);

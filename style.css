@@ -2,7 +2,7 @@
   --bg:#f6f5f1; --surface:#ffffff; --surface2:#efede7; --text:#1d201f; --muted:#6b706d;
   --line:#e2dfd7; --accent:#2f6f5e; --accent-soft:#dcebe5; --ok:#2f8a5f; --ok-text:#ffffff;
   --min:#b97c0a; --min-soft:#f8ecd2; --track:#e6e3db; --danger:#c0392b; --danger-soft:#f7dedb;
-  --toast:#1d201f; --toast-text:#ffffff;
+  --toast:#1d201f; --toast-text:#ffffff; --life-past:#c9d8cf;
   --radius:16px;
   color-scheme: light dark;
 }
@@ -11,7 +11,7 @@
     --bg:#151716; --surface:#1f2221; --surface2:#2a2e2c; --text:#eceeed; --muted:#9aa19d;
     --line:#323735; --accent:#6cc3a6; --accent-soft:#1f3a32; --ok:#4cc08a; --ok-text:#0f1a15;
     --min:#e7b14a; --min-soft:#3b2f15; --track:#323735; --danger:#e57366; --danger-soft:#3d2220;
-    --toast:#eceeed; --toast-text:#151716;
+    --toast:#eceeed; --toast-text:#151716; --life-past:#3a4a41;
   }
 }
 *{box-sizing:border-box}
@@ -191,6 +191,27 @@ ul.subs li{margin:2px 0}
 .insight b{font-variant-numeric:tabular-nums}
 
 /* notes */
+/* life in weeks */
+.seg{display:inline-flex; border:1px solid var(--line); border-radius:999px; padding:2px; background:var(--surface2)}
+.seg button{border:0; background:transparent; border-radius:999px; padding:4px 12px; font-size:13px; min-height:30px; color:var(--muted)}
+.seg button[aria-checked=true]{background:var(--surface); color:var(--text); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.lifebig{margin:10px 0 0; font-size:17px}
+.lifebig b{font-size:26px; font-variant-numeric:tabular-nums}
+.lifebig span{font-size:14px; color:var(--muted)}
+#lifeYears{width:100%; accent-color:var(--accent); margin:2px 0 6px}
+.lifetip{position:sticky; top:0; z-index:3; background:var(--surface); padding:6px 0; margin:4px 0 6px; min-height:2.6em}
+.lifewrap{display:flex; gap:4px}
+.lifeages{display:grid; grid-auto-rows:1fr; row-gap:1px; font-size:9px; line-height:1; color:var(--muted); width:14px; text-align:right}
+.lifeages span{display:flex; align-items:center; justify-content:flex-end; min-height:0; overflow:visible}
+.lifegrid{flex:1; display:grid; grid-template-columns:repeat(52, minmax(0, 1fr)); gap:1px; min-width:0}
+.lifegrid i{aspect-ratio:1; border-radius:1px; background:transparent; box-shadow:inset 0 0 0 1px var(--line); cursor:pointer}
+.lifegrid i.past, .legend i.past{background:var(--life-past); box-shadow:none}
+.lifegrid i.real{box-shadow:none}
+.lifegrid i.miss, .legend i.miss{background:var(--surface2); box-shadow:none}
+.lifegrid i.now, .legend i.now{box-shadow:0 0 0 1.5px var(--accent); position:relative; z-index:1}
+.lifegrid i.sel{outline:2px solid var(--text); outline-offset:1px; position:relative; z-index:2}
+.legend i{display:inline-block; width:10px; height:10px; border-radius:2px; vertical-align:-1px; margin-right:4px; box-shadow:inset 0 0 0 1px var(--line)}
+
 /* journal: today card + folded weeks */
 .nlist{list-style:none; margin:0; padding:0}
 .jweek{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:10px; overflow:hidden}
