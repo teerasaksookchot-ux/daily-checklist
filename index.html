@@ -43,11 +43,6 @@
       </div>
       <div class="dow"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
       <div class="grid" id="grid"></div>
-      <div class="legend">
-        <span><i style="background:var(--ok)"></i>Green ring = how much is done</span>
-        <span><i class="dl-key" style="background:#d64545"></i><i class="dl-key" style="background:#e0a526"></i><i class="dl-key" style="background:#3a9a5f"></i>Events (color = importance)</span>
-        <span><i style="background:#7cbf6e"></i>Dot = mood</span>
-      </div>
     </section>
 
     <section class="card" aria-label="Upcoming events">
@@ -70,7 +65,7 @@
       <ul class="tasks" id="tasks"></ul>
 
       <div id="flexWrap" hidden>
-        <h4 class="subhead">Flexible habits <span>Do them any day to hit the weekly target</span></h4>
+        <h4 class="subhead">Flexible habits</h4>
         <ul class="tasks" id="flexList"></ul>
         <p class="hint" id="flexDone" hidden></p>
       </div>
@@ -81,13 +76,12 @@
         <select id="addCat" aria-label="Category"></select>
         <button class="btn primary" type="submit">Add</button>
       </form>
-      <p class="hint">Tap the circle = done · “Minimum” = short version for busy days · ▶ = timer · ✎ = edit · drag ⠿ to reorder</p>
 
       <label class="lbl">How are you feeling today?</label>
       <div class="moods" id="moods" role="radiogroup" aria-label="Today's mood"></div>
 
       <label class="lbl" for="note">Journal</label>
-      <textarea id="note" class="journal" placeholder="Write in English or 中文 — what happened, how you felt, what you learned, what's on your mind."></textarea>
+      <textarea id="note" class="journal" placeholder="Write in English or 中文…"></textarea>
       <p class="hint" id="syncHint"></p>
 
       <div id="reflectWrap" hidden>
@@ -113,7 +107,6 @@
         </div>
       </div>
       <div id="lifeSetup" hidden>
-        <p class="hint">Each box is one week of your life. Enter your birthday to see yours. It stays in your own data only.</p>
         <label class="lbl" for="lifeBirth">Your birthday</label>
         <input type="date" id="lifeBirth">
         <button class="btn small primary" id="lifeSave" style="margin-top:10px">Show my weeks</button>
@@ -123,8 +116,8 @@
         <p class="hint" id="lifeSub"></p>
         <label class="lbl" for="lifeYears">Life expectancy: <b id="lifeYearsVal"></b> years</label>
         <input type="range" id="lifeYears" min="50" max="110" step="1">
-        <div class="legend" id="lifeLegend"></div>
-        <p class="hint lifetip" id="lifeTip">Tap a week to see it</p>
+        <div class="legend swatches" id="lifeLegend"></div>
+        <p class="hint lifetip" id="lifeTip" hidden></p>
         <div class="lifewrap"><div class="lifeages" id="lifeAges"></div><div class="lifegrid" id="lifeGrid"></div></div>
         <button class="btn small ghost" id="lifeEdit" style="margin-top:8px">Change birthday</button>
       </div>
@@ -143,14 +136,13 @@
 
     <section class="card">
       <h3 class="cardtitle">Completion per day</h3>
-      <p class="hint" id="barTip">Tap a bar to see that day</p>
+      <p class="hint" id="barTip" hidden></p>
       <div class="daybars" id="dayBars"></div>
       <div class="axis" id="dayAxis"></div>
     </section>
 
     <section class="card">
       <h3 class="cardtitle">Habit strength</h3>
-      <p class="hint">Based on consistency across all past weeks. Missing one week only lowers it a little; it never resets to zero · small bars = last 8 weeks</p>
       <div id="strengthList"></div>
     </section>
 
@@ -208,7 +200,6 @@
     </div>
 
     <h3>Cloud sync &amp; coach (Google)</h3>
-    <p class="hint">Saves your data to your own Google Drive so every device stays in sync and Claude can read your journal to coach you. Paste the Apps Script web app URL and your secret key.</p>
     <label class="lbl" for="syncUrl">Apps Script web app URL</label>
     <input type="url" id="syncUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
     <label class="lbl" for="syncSecret">Secret key</label>
@@ -220,11 +211,9 @@
     <p class="hint" id="syncStatus"></p>
 
     <h3>Ready-made plans</h3>
-    <p class="hint">Replaces your weekly schedule and adds events. Tap “Undo” if you change your mind.</p>
     <div id="presetList" style="margin-top:8px"></div>
 
     <h3>Weekly schedule</h3>
-    <p class="hint">Applies to days you haven't ticked yet. Days already saved don't change (use “Update selected day” if you want them to).</p>
     <div class="tabs" id="tabs" role="tablist"></div>
     <ul class="tpllist" id="tplList"></ul>
     <div class="stack">
@@ -233,12 +222,10 @@
     </div>
 
     <h3>Flexible habits</h3>
-    <p class="hint">e.g. “Exercise 3×/week, any day”. Shows up every day until you hit the target. Missed Monday? Do it Tuesday.</p>
     <ul class="tpllist" id="flexSetList"></ul>
     <button class="btn" id="addFlex">+ Add flexible habit</button>
 
     <h3>Weekly goals (days)</h3>
-    <p class="hint">Used in the weekly summary and habit strength. 0 = don't track that category.</p>
     <div class="goalset" id="goalSet"></div>
 
     <h3>iPhone reminders</h3>
@@ -264,7 +251,6 @@
     </details>
 
     <h3>Backup</h3>
-    <p class="hint" id="backupHint">Without cloud sync, data lives only on this device. Export a backup to the Files app about once a month.</p>
     <div class="stack" style="margin-top:8px">
       <button class="btn" id="exportBtn">Export backup</button>
       <button class="btn" id="importBtn">Import backup</button>

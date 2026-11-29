@@ -307,8 +307,9 @@ function renderSyncStatus(){
     : 'Connected';
   $('#syncStatus').textContent = st;
   $('#syncHint').textContent = syncOn()
-    ? (syncErr ? '⚠︎ ' + syncErr : '☁︎ Synced to your Google Drive · your coach reads this')
-    : 'Saved on this device only · connect cloud sync in ⚙︎ to get coaching';
+    ? (syncErr ? '⚠︎ ' + syncErr : '')
+    : '';
+  $('#syncHint').hidden = !$('#syncHint').textContent;
 }
 window.addEventListener('online', () => scheduleSync(300));
 setInterval(() => { if (document.visibilityState === 'visible') scheduleSync(0); }, 5 * 60 * 1000);
@@ -366,10 +367,9 @@ function renderCoach(){
   const msgs = coachMsgs();
   if (msgs.length){ sync.seen = msgKey(msgs[0]); writeLS(SKEY, sync); $('#coachDot').hidden = true; }
   const intro = !syncOn()
-    ? `<section class="card"><h3>Your coach</h3><p class="hint">Connect cloud sync in ⚙︎. Then Claude reads your journal, mood, habits and schedule, writes you a plan every morning at 6:00 and a weekly review every Sunday.</p>
-       <div class="stack" style="margin-top:10px"><button class="btn primary" data-open="settings">Set up cloud sync</button></div></section>`
+    ? `<section class="card"><h3>Your coach</h3><div class="stack" style="margin-top:10px"><button class="btn primary" data-open="settings">Set up cloud sync</button></div></section>`
     : !msgs.length
-    ? `<section class="card"><h3>Your coach</h3><p class="hint">No messages yet. Keep writing your journal — your first plan arrives at 6:00, and a weekly review every Sunday.</p></section>`
+    ? `<section class="card"><h3>Your coach</h3><p class="hint">No messages yet · next plan at 6:00</p></section>`
     : '';
   $('#coachList').innerHTML = intro + msgs.slice(0, 40).map(m => `
     <section class="card coachmsg ${m.kind === 'weekly' ? 'weekly' : ''}">
@@ -691,14 +691,13 @@ function renderLife(){
     }
   }
   $('#lifeGrid').innerHTML = html; $('#lifeAges').innerHTML = ages;
-  const sw = c => `<span><i style="background:${c}"></i>`;
-  $('#lifeLegend').innerHTML = `<span><i class="past"></i>Before the app</span>` +
-    (L.mode === 'mood' ? MOODS.map(m => `${sw(m.c)}${m.e}</span>`).join('') : `${sw(TASK_SHADES[0])}Few done</span>${sw(TASK_SHADES[3])}Most done</span>`) +
-    `<span><i class="miss"></i>Not logged</span><span><i class="now"></i>This week</span>`;
+  // colors only: tasks = light → dark green, mood = the 5 mood colors
+  $('#lifeLegend').innerHTML = (L.mode === 'mood' ? MOODS.map(m => m.c) : TASK_SHADES).map(c => `<i style="background:${c}"></i>`).join('');
   updateLifeTip();
 }
 function updateLifeTip(){
-  if (lifeSel == null || !state.life.birth){ $('#lifeTip').textContent = 'Tap a week to see it'; return; }
+  $('#lifeTip').hidden = lifeSel == null || !state.life.birth;
+  if ($('#lifeTip').hidden) return;
   const b = fromKey(state.life.birth), y = Math.floor(lifeSel / 52), w = lifeSel % 52;
   const {start, end} = lifeBox(b, y, w), today = fromKey(todayKey());
   const range = `${fmtShort(keyOf(start))} – ${fmtShort(keyOf(addDays(end, -1)))} ${addDays(end, -1).getFullYear()}`;
@@ -762,8 +761,8 @@ function renderStats(){
     <div class="str"><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${catOf(c).color};margin-right:6px"></i>${catOf(c).label}</span>
       <b>${r.started ? Math.round(r.score * 100) + '%' : '–'}</b>
       <div class="spark" role="img" aria-label="Completion over the last 8 weeks">${r.series.map(w => `<i class="${w.partial ? 'partial' : ''}" style="height:${Math.max(w.ratio * 100, 8)}%"></i>`).join('')}</div>
-    </div>`).join('') + (sc.some(x => !x.r.started) ? '<p class="hint">“–” = first week not finished yet. The score starts when the week ends or when you hit this week\'s target.</p>' : '')
-    : '<p class="hint">Start ticking tasks and the score will grow with consistency.</p>';
+    </div>`).join('')
+    : '<p class="hint">No data yet</p>';
 
   // category table
   const prev = new Date(statMonth.getFullYear(), statMonth.getMonth() - 1, 1);
@@ -784,17 +783,17 @@ function renderStats(){
   const good = withMood.filter(k => state.days[k].mood >= 4), low = withMood.filter(k => state.days[k].mood <= 2);
   const avgOf = ks => ks.length ? Math.round(ks.reduce((a, k) => a + pct(k), 0) / ks.length * 100) : null;
   if (withMood.length < 3){
-    $('#moodInsight').innerHTML = `<p class="hint">Log your mood on at least 3 days this month to see whether mood and getting things done are related (so far: ${withMood.length} days).</p>`;
+    $('#moodInsight').innerHTML = `<p class="hint">Mood logged ${withMood.length}/3 days</p>`;
   } else {
     const g = avgOf(good), l = avgOf(low);
     $('#moodInsight').innerHTML = `
       <p class="insight">Good-mood days 🙂😄 (${good.length}): average completion <b>${g == null ? '–' : g + '%'}</b></p>
-      <p class="insight">Low-mood days 😞🙁 (${low.length}): average completion <b>${l == null ? '–' : l + '%'}</b></p>
-      <p class="hint">${g != null && l != null && g - l >= 20 ? 'On low-mood days you tend to do less. Try the “minimum” version on those days instead of skipping.' : 'This is an observation from your own data, not a hard rule.'}</p>`;
+      <p class="insight">Low-mood days 😞🙁 (${low.length}): average completion <b>${l == null ? '–' : l + '%'}</b></p>`;
   }
 }
 function updateBarTip(){
-  if (!barSel || !monthKeys(statMonth, false).includes(barSel)){ $('#barTip').textContent = 'Tap a bar to see that day'; return; }
+  $('#barTip').hidden = !barSel || !monthKeys(statMonth, false).includes(barSel);
+  if ($('#barTip').hidden) return;
   const p = progress(barSel); const d = state.days[barSel];
   const mood = d && d.mood ? ' · ' + MOODS[d.mood - 1].e : '';
   $('#barTip').textContent = `${fromKey(barSel).toLocaleDateString(LOC, {weekday: 'short', day: 'numeric', month: 'short'})} · ` +
@@ -840,7 +839,8 @@ function renderNotes(){
   const hits = ql ? keys.filter(match) : keys;
   const re = q ? new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : null;
   const hl = s => { const e = esc(s); return re ? e.replace(re, m => `<mark>${m}</mark>`) : e; };
-  $('#notesCount').textContent = q ? `${hits.length} of ${keys.length} days match` : `${keys.length} days written · tap a week to open it`;
+  $('#notesCount').textContent = q ? `${hits.length} of ${keys.length} days match` : '';
+  $('#notesCount').hidden = !q;
 
   const tk = todayKey(), thisMon = weekKeys(tk)[0], lastMon = weekKeys(keyOf(addDays(fromKey(tk), -7)))[0];
   let html = '';
@@ -920,7 +920,6 @@ function renderPresetBanner(){
   el.innerHTML = `<h3>${isUpdate ? 'Plan update' : 'New plan'}: ${esc(p.title)}</h3>
     ${isUpdate ? `<p class="hint" style="margin-top:4px">${esc(p.updateNote)}</p>` : ''}
     <ul>${p.points.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
-    <p class="hint">Replaces your current weekly schedule. Ticked items stay, and you can tap “Undo” if you change your mind.</p>
     <div class="stack" style="margin-top:10px"><button class="btn primary" data-preset="${p.id}" data-act="apply">Use this plan</button>
     <button class="btn" data-preset="${p.id}" data-act="skip">Not now</button></div>`;
 }
