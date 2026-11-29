@@ -542,9 +542,17 @@ function countdown(date){
   if (n === 1) return {t: 'Tomorrow', cls: 'near'};
   return {t: `in ${n} days`, cls: n <= 3 ? 'near' : ''};
 }
+let dlAll = false;
+const DL_DAYS = 7;
 function renderDeadlines(){
-  const list = state.deadlines.filter(x => !x.done).sort((a, b) => a.date.localeCompare(b.date) || DL_COLORS[b.color].rank - DL_COLORS[a.color].rank);
-  $('#dlList').innerHTML = list.length ? list.map(x => {
+  const all = state.deadlines.filter(x => !x.done).sort((a, b) => a.date.localeCompare(b.date) || DL_COLORS[b.color].rank - DL_COLORS[a.color].rank);
+  const t = todayKey();
+  let list = all.filter(x => dayDiff(t, x.date) <= DL_DAYS);
+  if (!list.length && all.length) list = all.slice(0, 1);
+  const later = all.length - list.length;
+  if (dlAll) list = all;
+  const more = later ? `<li class="dlmore"><button class="btn small" id="dlMore">${dlAll ? 'Show less' : `+${later} later`}</button></li>` : '';
+  $('#dlList').innerHTML = (list.length ? list.map(x => {
     const c = countdown(x.date); const col = DL_COLORS[x.color];
     return `<li class="dlitem" data-id="${esc(x.id)}" style="--dc:${col.c}">
       <button class="check" data-act="dldone" aria-label="Done: ${esc(x.title)}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
@@ -552,7 +560,7 @@ function renderDeadlines(){
         <span class="when">${fromKey(x.date).toLocaleDateString(LOC, {weekday: 'short', day: 'numeric', month: 'short'})} · <span class="imp"><i class="cdot"></i>${col.l}</span></span></button>
       <span class="cd ${c.cls}">${c.t}</span>
       <button class="act" data-act="dldel" aria-label="Delete ${esc(x.title)}">×</button></li>`;
-  }).join('') : '<li class="empty">No events yet. Tap “+ Add” for exams, due dates or appointments.</li>';
+  }).join('') : '<li class="empty">No events yet</li>') + more;
 }
 
 function taskHTML(t, st, kind, extra){
@@ -1133,6 +1141,7 @@ $('#dlForm').addEventListener('submit', e => {
   closeDlForm();
 });
 $('#dlList').addEventListener('click', e => {
+  if (e.target.closest('#dlMore')){ dlAll = !dlAll; return renderDeadlines(); }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const id = b.closest('li').dataset.id; const x = state.deadlines.find(y => y.id === id); if (!x) return;
   if (b.dataset.act === 'dledit') return openDlForm(x);
