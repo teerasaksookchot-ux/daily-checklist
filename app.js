@@ -194,6 +194,7 @@ function migrate(s){
   if (s.life.mode !== 'mood') s.life.mode = 'tasks';
   if (!Array.isArray(s.flex)) s.flex = [];
   if (!s.presets || typeof s.presets !== 'object') s.presets = {};
+  if (!s.plans || typeof s.plans !== 'object') s.plans = {};
   if (!Array.isArray(s.deadlines)) s.deadlines = [];
   s.deadlines.forEach(x => { if (!DL_COLORS[x.color]) x.color = 'red'; });
   Object.values(s.templates).forEach(l => l.forEach(fix));
@@ -290,7 +291,7 @@ async function doSync(){
       if (JSON.stringify(state) !== before) renderAll();
       if (changedSince) syncAgain = true;
     }
-    if ('coach' in data){ coach = data.coach || null; writeLS(CKEY, coach); renderCoachBits(); }
+    if ('coach' in data){ coach = data.coach || null; writeLS(CKEY, coach); applyCoachPlans(); renderCoachBits(); }
     sync.last = Date.now(); syncErr = ''; writeLS(SKEY, sync);
   } catch (e) {
     syncErr = {unauthorized: 'Wrong secret key — check it in ⚙︎', too_large: 'Data too large to sync (over 5 MB) — export a backup'}[e.message] || 'Sync failed — will retry';
@@ -321,7 +322,7 @@ function coachMsgs(){
   return m.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.at || '').localeCompare(String(a.at || '')));
 }
 function fmtBody(text){
-  const lines = String(text || '').split('\n');
+  const lines = String(text || '').replace(PLAN_RE, '').split('\n');
   let html = '', list = false;
   const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
   lines.forEach(raw => {
@@ -342,6 +343,46 @@ function fmtBody(text){
   });
   if (list) html += '</ul>';
   return html;
+}
+/* A coach message can carry a plan: <!--plan {"id","title","match","task","days":{"YYYY-MM-DD":{"title","subs":[]}},"deadlines":[{"replace","title","date","color"}]} -->
+   Each plan is applied once per account (state.plans[id]); it fills that day's matching task's subtasks and never touches ticked tasks. */
+const PLAN_RE = /<!--plan\s*([\s\S]*?)-->/g;
+function coachPlans(){
+  const out = [];
+  (coach && Array.isArray(coach.messages) ? coach.messages : []).forEach(m => {
+    String((m && m.body) || '').replace(PLAN_RE, (_, j) => {
+      try { const p = JSON.parse(j); if (p && typeof p.id === 'string' && p.days && typeof p.days === 'object') out.push(p); } catch (e) {}
+      return '';
+    });
+  });
+  return out;
+}
+function applyCoachPlans(){
+  const todo = coachPlans().filter(p => !state.plans[p.id]);
+  if (!todo.length) return;
+  commit(null, () => {
+    todo.forEach(p => {
+      const match = t => String(t.title || '').toLowerCase().includes(String(p.match || 'MMIT').toLowerCase());
+      Object.entries(p.days).forEach(([k, v]) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v || !Array.isArray(v.subs)) return;
+        const d = editDay(k);
+        let t = d.tasks.find(match);
+        if (!t){ t = {id: uid(), ...T(String(p.task || 'MMIT project'), 'project')}; d.tasks.push(t); }
+        if (d.status[t.id]) return; // already ticked that day: leave it alone
+        t.subs = v.subs.map(x => String(x).slice(0, 200)).slice(0, 12);
+        if (v.title) t.title = String(v.title).slice(0, 200);
+        delete d.sub[t.id];
+      });
+      (Array.isArray(p.deadlines) ? p.deadlines : []).forEach(x => {
+        if (!x || !/^\d{4}-\d{2}-\d{2}$/.test(x.date) || !x.title) return;
+        const color = DL_COLORS[x.color] ? x.color : 'red';
+        const old = state.deadlines.find(y => !y.done && (y.title === x.replace || y.title === x.title));
+        if (old) Object.assign(old, {title: String(x.title), date: x.date, color});
+        else state.deadlines.push({id: uid(), title: String(x.title), date: x.date, color, done: false});
+      });
+      state.plans[p.id] = 'applied';
+    });
+  });
 }
 const msgKey = m => `${m.date || ''}|${m.at || ''}|${m.title || ''}`;
 function updateCoachDot(){
@@ -1351,6 +1392,7 @@ document.addEventListener('visibilitychange', () => {
   scheduleSync(300);
 });
 
+applyCoachPlans();
 renderAll();
 renderSyncStatus();
 if (timer) renderPill();
