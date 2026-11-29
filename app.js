@@ -422,8 +422,10 @@ function renderCoach(){
     ? `<section class="card"><h3>Your coach</h3><p class="hint">No messages yet · next plan at 6:00</p></section>`
     : '';
   const fmtDate = m => m.date && /^\d{4}-\d{2}-\d{2}$/.test(m.date) ? fromKey(m.date).toLocaleDateString(LOC, {weekday: 'short', day: 'numeric', month: 'short'}) : '';
-  const top = msgs.length ? msgs.filter(m => m.date === msgs[0].date) : [];
-  const older = msgs.slice(top.length, 40);
+  // one full card: the newest day's daily plan (falls back to the newest message); everything else folds
+  const first = msgs.length ? (msgs.find(m => m.date === msgs[0].date && m.kind === 'daily') || msgs[0]) : null;
+  const top = first ? [first] : [];
+  const older = msgs.filter(m => m !== first).slice(0, 40);
   $('#coachList').innerHTML = intro + top.map(m => `
     <section class="card coachmsg ${m.kind === 'weekly' ? 'weekly' : ''}">
       <div class="cm-meta"><span class="badge ok">${esc(KIND[m.kind] || 'Note')}</span><span>${fmtDate(m)}</span></div>
