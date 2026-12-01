@@ -193,6 +193,16 @@ function migrate(s){
   if (!(s.life.years >= 50 && s.life.years <= 110)) s.life.years = 80;
   if (s.life.mode !== 'mood') s.life.mode = 'tasks';
   if (!Array.isArray(s.flex)) s.flex = [];
+  if (!Array.isArray(s.projects)){
+    const goalOf = re => { const x = (s.deadlines || []).find(y => re.test(y.title || '')); return x ? {date: x.date, title: x.title} : null; };
+    s.projects = [
+      {id: uid(), name: 'English (TOEIC)', cats: ['english', 'speaking'], goal: goalOf(/TOEIC exam/i)},
+      {id: uid(), name: 'Chinese', cats: ['chinese'], goal: null},
+      {id: uid(), name: 'University (MMIT)', cats: ['project'], goal: goalOf(/MMIT/i)}
+    ];
+  }
+  s.projects = s.projects.filter(x => x && typeof x.name === 'string' && Array.isArray(x.cats));
+  s.projects.forEach(x => { x.cats = x.cats.filter(c => CATS[c]); if (!x.goal || !/^\d{4}-\d{2}-\d{2}$/.test(x.goal.date || '')) x.goal = null; });
   if (!s.presets || typeof s.presets !== 'object') s.presets = {};
   if (!s.plans || typeof s.plans !== 'object') s.plans = {};
   if (!Array.isArray(s.deadlines)) s.deadlines = [];
@@ -514,9 +524,9 @@ let barSel = null;
 
 function setView(v){
   view = v;
-  ['today','stats','notes','coach'].forEach(n => { $('#view-' + n).hidden = n !== v; });
+  ['today','projects','stats','notes','coach'].forEach(n => { $('#view-' + n).hidden = n !== v; });
   $$('.tab').forEach(b => b.setAttribute('aria-current', b.dataset.view === v ? 'page' : 'false'));
-  $('#viewTitle').textContent = {today: 'Daily Checklist', stats: 'Stats', notes: 'Journal', coach: 'Coach'}[v];
+  $('#viewTitle').textContent = {today: 'Daily Checklist', projects: 'Projects', stats: 'Stats', notes: 'Journal', coach: 'Coach'}[v];
   window.scrollTo(0, 0);
   renderAll();
 }
@@ -958,6 +968,134 @@ $('#notesList').addEventListener('click', e => {
   setView('today');
 });
 
+/* ================= projects (read-only timeline per group of categories) ================= */
+let projSel = null, projEdit = null;
+const projOpenWeeks = new Set();
+function projTasks(p, k){ // this project's tasks on day k -> [{title, st}]  st: 'full' | 'min' | ''
+  const d = state.days[k] || (k >= todayKey() ? peekDay(k) : null);
+  if (!d) return [];
+  const out = d.tasks.filter(t => p.cats.includes(t.cat)).map(t => ({title: t.title, st: (d.status || {})[t.id] || ''}));
+  state.flex.forEach(f => { if (p.cats.includes(f.cat) && d.flex && d.flex[f.id]) out.push({title: f.title, st: d.flex[f.id]}); });
+  return out;
+}
+function projRange(p){
+  const t = todayKey();
+  const start = Object.keys(state.days).sort().find(k => state.days[k].tasks.some(x => p.cats.includes(x.cat))) || t;
+  let end = p.goal ? p.goal.date : keyOf(addDays(fromKey(weekKeys(t)[6]), 7)); // no goal: through next week
+  if (end < t) end = t;
+  return {start: start < end ? start : end, end};
+}
+function projData(p){
+  const t = todayKey(), {start, end} = projRange(p);
+  // events that belong to this project: its goal, or a title sharing a word with the project name (e.g. "TOEIC")
+  const words = p.name.toLowerCase().match(/[a-z0-9฀-๿一-鿿]{3,}/g) || [];
+  const mine = x => (p.goal && x.date === p.goal.date && x.title === p.goal.title) || words.some(w => x.title.toLowerCase().includes(w));
+  const days = [];
+  let done = 0, missed = 0, ahead = 0;
+  for (let k = start; k <= end; k = keyOf(addDays(fromKey(k), 1))){
+    const tasks = projTasks(p, k);
+    const events = state.deadlines.filter(x => x.date === k && !x.done && mine(x));
+    tasks.forEach(x => { if (x.st) done++; else if (k < t) missed++; else ahead++; });
+    days.push({k, tasks, events});
+  }
+  return {start, end, days, done, missed, ahead};
+}
+function projBar(r){
+  const tot = r.done + r.missed + r.ahead || 1;
+  return `<div class="pbar" aria-hidden="true"><i class="d" style="width:${r.done / tot * 100}%"></i><i class="m" style="width:${r.missed / tot * 100}%"></i></div>
+    <div class="pnums"><span><i class="sw d"></i>${r.done} done</span><span><i class="sw m"></i>${r.missed} missed</span><span><i class="sw a"></i>${r.ahead} to go</span></div>`;
+}
+const projLeft = p => { if (!p.goal) return ''; const n = dayDiff(todayKey(), p.goal.date); return n > 0 ? `${n} days left` : n === 0 ? 'Goal day' : `${-n}d past goal`; };
+const projDots = p => p.cats.map(c => `<i class="pdot" style="background:${catOf(c).color}"></i>`).join('');
+function renderProjects(){
+  const el = $('#projView');
+  if (projEdit) return renderProjEdit(el);
+  const p = state.projects.find(x => x.id === projSel);
+  if (!p){
+    projSel = null;
+    el.innerHTML = state.projects.map(x => {
+      const r = projData(x);
+      return `<button class="card pcard" data-p="${esc(x.id)}">
+        <span class="phead"><span class="pname">${projDots(x)}${esc(x.name)}</span><b class="chev" aria-hidden="true">›</b></span>
+        <span class="pmeta">${x.goal ? `${projLeft(x)} · ${fromKey(x.goal.date).toLocaleDateString(LOC, {day: 'numeric', month: 'short', year: 'numeric'})}` : 'No goal date'}</span>
+        ${projBar(r)}</button>`;
+    }).join('') + `<button class="btn" data-pnew>+ New project</button>`;
+    return;
+  }
+  const r = projData(p), t = todayKey();
+  const weeks = [];
+  r.days.forEach(d => { const w = weekKeys(d.k)[0]; let g = weeks[weeks.length - 1]; if (!g || g.w !== w){ g = {w, days: []}; weeks.push(g); } g.days.push(d); });
+  const thisW = weekKeys(t)[0];
+  const sym = (x, k) => x.st === 'min' ? '<b class="ps min">½</b>' : x.st ? '<b class="ps ok">✓</b>' : k < t ? '<b class="ps miss">✗</b>' : '<b class="ps todo">○</b>';
+  el.innerHTML = `<section class="card">
+      <div class="sechead"><button class="btn small" data-pback>‹ Projects</button><button class="btn small" data-pedit>Edit</button></div>
+      <h2 class="ptitle">${projDots(p)}${esc(p.name)}</h2>
+      <p class="pmeta">${p.goal ? `${projLeft(p)} · ${esc(p.goal.title || 'Goal')} · ${fromKey(p.goal.date).toLocaleDateString(LOC, {weekday: 'short', day: 'numeric', month: 'short'})}` : 'No goal date'}</p>
+      ${projBar(r)}
+    </section>` + weeks.map(g => {
+      const open = projOpenWeeks.has(g.w) || (g.w === thisW && !projOpenWeeks.has('x' + g.w));
+      const all = g.days.flatMap(d => d.tasks), past = g.w < thisW;
+      const ok = all.filter(x => x.st).length, ev = g.days.some(d => d.events.length);
+      const label = g.w === thisW ? 'This week' : 'Week of ' + fmtShort(g.w);
+      const marks = g.days.flatMap(d => d.tasks.map(x => sym(x, d.k))).join('');
+      return `<section class="jweek pweek${open ? ' open' : ''}">
+        <button class="whead" data-pw="${g.w}" aria-expanded="${open}"><span>${label}${ev ? ' <i class="pev">◆</i>' : ''}<span class="wm pmarks">${all.length ? marks : '–'}</span></span>
+          <span class="wm">${all.length ? (past || g.w === thisW ? `${ok}/${all.length}` : `${all.length} planned`) : ''}<b class="chev" aria-hidden="true">›</b></span></button>
+        ${open ? `<ul class="nlist">${g.days.filter(d => d.tasks.length || d.events.length).map(d => `
+          <li class="pday${d.k === t ? ' today' : ''}"><button data-k="${d.k}">
+            <span class="pd">${fromKey(d.k).toLocaleDateString(LOC, {weekday: 'short', day: 'numeric'})}</span>
+            <span class="pt">${d.tasks.map(x => `<span>${sym(x, d.k)}${esc(x.title)}</span>`).join('')}${d.events.map(x => `<span class="pevt"><i class="pev" style="color:${DL_COLORS[x.color].c}">◆</i> ${esc(x.title)}</span>`).join('')}</span>
+          </button></li>`).join('') || '<li class="pday"><span class="pd" style="padding:9px 14px;display:block">–</span></li>'}</ul>` : ''}
+      </section>`;
+    }).join('');
+}
+function renderProjEdit(el){
+  const p = projEdit;
+  const evs = state.deadlines.filter(x => !x.done).sort((a, b) => a.date.localeCompare(b.date));
+  const custom = p.goal && !evs.some(x => x.date === p.goal.date && x.title === p.goal.title);
+  el.innerHTML = `<section class="card pedit">
+    <h3>${state.projects.some(x => x.id === p.id) ? 'Edit project' : 'New project'}</h3>
+    <input type="text" id="peName" value="${esc(p.name)}" placeholder="Name" aria-label="Project name">
+    <div class="pcats" role="group" aria-label="Categories">${Object.entries(CATS).filter(([c]) => c !== 'other').map(([c, v]) =>
+      `<button type="button" data-pc="${c}" aria-pressed="${p.cats.includes(c)}"><i style="background:${v.color}"></i>${esc(v.label)}</button>`).join('')}</div>
+    <select id="peGoal" aria-label="Goal">
+      <option value="">No goal date</option>
+      ${evs.map(x => `<option value="${esc(x.id)}" ${p.goal && p.goal.date === x.date && p.goal.title === x.title ? 'selected' : ''}>${esc(x.title)} · ${fmtShort(x.date)}</option>`).join('')}
+      ${custom ? `<option value="keep" selected>${esc(p.goal.title || 'Goal')} · ${fmtShort(p.goal.date)}</option>` : ''}
+    </select>
+    <div class="stack"><button class="btn primary" data-psave>Save</button><button class="btn" data-pcancel>Cancel</button>
+      ${state.projects.some(x => x.id === p.id) ? '<button class="btn" data-pdel>Delete</button>' : ''}</div>
+  </section>`;
+}
+$('#projView').addEventListener('click', e => {
+  const b = e.target.closest('[data-p],[data-pnew],[data-pback],[data-pedit],[data-pw],[data-k],[data-pc],[data-psave],[data-pcancel],[data-pdel]');
+  if (!b) return;
+  const ds = b.dataset;
+  if (ds.pc){ projEdit.name = $('#peName').value; const i = projEdit.cats.indexOf(ds.pc); i < 0 ? projEdit.cats.push(ds.pc) : projEdit.cats.splice(i, 1); return renderProjects(); }
+  if ('psave' in ds){
+    const name = $('#peName').value.trim(); if (!name || !projEdit.cats.length) return;
+    const gv = $('#peGoal').value, ev = state.deadlines.find(x => x.id === gv);
+    const goal = gv === 'keep' ? projEdit.goal : ev ? {date: ev.date, title: ev.title} : null;
+    const x = {id: projEdit.id, name: name.slice(0, 80), cats: projEdit.cats.slice(), goal};
+    projSel = x.id; projEdit = null;
+    commit(null, () => { const i = state.projects.findIndex(y => y.id === x.id); if (i < 0) state.projects.push(x); else state.projects[i] = x; });
+    return;
+  }
+  if ('pdel' in ds){ const id = projEdit.id, n = projEdit.name; projEdit = null; projSel = null; commit(`Deleted “${n}”`, () => { state.projects = state.projects.filter(y => y.id !== id); }); return; }
+  if ('pcancel' in ds){ projEdit = null; return renderProjects(); }
+  if ('pnew' in ds){ projEdit = {id: uid(), name: '', cats: [], goal: null}; return renderProjects(); }
+  if ('pedit' in ds){ projEdit = clone(state.projects.find(x => x.id === projSel)); return renderProjects(); }
+  if ('pback' in ds){ projSel = null; window.scrollTo(0, 0); return renderProjects(); }
+  if (ds.p){ projSel = ds.p; window.scrollTo(0, 0); return renderProjects(); }
+  if (ds.pw){
+    const w = ds.pw, isThis = w === weekKeys(todayKey())[0];
+    if (isThis) projOpenWeeks.has('x' + w) ? projOpenWeeks.delete('x' + w) : projOpenWeeks.add('x' + w);
+    else projOpenWeeks.has(w) ? projOpenWeeks.delete(w) : projOpenWeeks.add(w);
+    return renderProjects();
+  }
+  if (ds.k){ selected = ds.k; const d = fromKey(selected); calMonth = new Date(d.getFullYear(), d.getMonth(), 1); setView('today'); }
+});
+
 /* ================= plan presets ================= */
 function mergeDayWithTemplate(k){
   const d = editDay(k);
@@ -1020,6 +1158,7 @@ function renderAll(){
   if (view === 'today'){ renderPresetBanner(); renderCoachToday(); renderCalendar(); renderDeadlines(); renderDay(); renderWeek(); }
   else if (view === 'stats') renderStats();
   else if (view === 'coach') renderCoach();
+  else if (view === 'projects') renderProjects();
   else renderNotes();
   updateCoachDot();
   renderPill();
