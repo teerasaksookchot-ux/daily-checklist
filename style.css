@@ -366,3 +366,8 @@ textarea.journal{min-height:180px; line-height:1.5}
 .evtag{display:inline-flex; align-items:center; gap:4px; font-size:13px; color:var(--muted)}
 #dayEvents:empty{display:none}
 #dayEvents + .tasks > .task:first-child{border-top:1px solid var(--line)}
+
+/* public holidays */
+.cell.hol .ring span{color:var(--danger); font-weight:600}
+.cell.hol.full .ring span{color:var(--ok-text)}
+.rel.hol{color:var(--danger); background:var(--danger-soft)}

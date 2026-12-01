@@ -17,6 +17,20 @@ const CATS = {
   rest:{label:'Rest', color:'#7fa35a'},
   other:{label:'Other', color:'#8b8f8c'}
 };
+/* Thai government holidays (source: Cabinet/BOT lists via calendar.kapook.com, checked 2026-12-01).
+   2570 (2027) list was still awaiting final Cabinet approval at that time. Add next year here. */
+const HOLIDAYS = {
+  '2026-12-05': "Father's Day", '2026-12-07': "Father's Day (substitute)", '2026-12-10': 'Constitution Day',
+  '2026-12-16': 'Special holiday (royal cremation)', '2026-12-31': "New Year's Eve",
+  '2027-01-01': "New Year's Day", '2027-02-21': 'Makha Bucha', '2027-02-22': 'Makha Bucha (substitute)',
+  '2027-04-06': 'Chakri Day', '2027-04-13': 'Songkran', '2027-04-14': 'Songkran', '2027-04-15': 'Songkran',
+  '2027-05-04': 'Coronation Day', '2027-05-20': 'Visakha Bucha', '2027-06-03': "Queen Suthida's Birthday",
+  '2027-07-18': 'Asarnha Bucha', '2027-07-19': 'Buddhist Lent Day', '2027-07-20': 'Asarnha Bucha (substitute)',
+  '2027-07-28': "King's Birthday", '2027-08-12': "Mother's Day", '2027-10-13': 'King Bhumibol Memorial Day',
+  '2027-10-23': 'Chulalongkorn Day', '2027-10-25': 'Chulalongkorn Day (substitute)',
+  '2027-12-05': "Father's Day", '2027-12-06': "Father's Day (substitute)", '2027-12-10': 'Constitution Day',
+  '2027-12-31': "New Year's Eve"
+};
 const GOAL_CATS = ['exercise','english','chinese','speaking','think','project','review'];
 const DEFAULT_GOALS = {exercise:3, english:2, chinese:2, speaking:1, think:1, project:0, review:0};
 const MOODS = [
@@ -636,10 +650,12 @@ function renderCalendar(){
     if (k === selected) cls.push('sel');
     if (pr && pr.done === pr.total) cls.push('full');
     if (k > tk) cls.push('future');
+    if (HOLIDAYS[k]) cls.push('hol');
     let label = `${d} ${calMonth.toLocaleDateString(LOC, {month: 'long'})}`;
     if (pr) label += `, ${pr.done} of ${pr.total} done`;
     if (mood) label += `, mood ${MOODS[mood - 1].l}`;
     if (dlTop[k]) label += `, event (${DL_COLORS[dlTop[k]].l})`;
+    if (HOLIDAYS[k]) label += `, holiday: ${HOLIDAYS[k]}`;
     const marks = (mood ? `<i style="background:${MOODS[mood - 1].c}"></i>` : '') + (dlTop[k] ? `<i class="dl" style="background:${DL_COLORS[dlTop[k]].c}"></i>` : '');
     html += `<button class="${cls.join(' ')}" data-k="${k}" style="--p:${p}" aria-label="${esc(label)}"><span class="ring"><span>${d}</span></span><span class="marks">${marks}</span></button>`;
   }
@@ -712,6 +728,7 @@ function renderDay(){
   $('#dayTitle').textContent = date.toLocaleDateString(LOC, {weekday: 'long', day: 'numeric', month: 'long'});
   const rel = relLabel(selected);
   $('#relDay').hidden = !rel; $('#relDay').textContent = rel;
+  $('#holDay').hidden = !HOLIDAYS[selected]; $('#holDay').textContent = HOLIDAYS[selected] || '';
 
   // events on this day: the same items as Upcoming events, shown here too (not counted in progress)
   const evs = state.deadlines.filter(x => x.date === selected).sort((a, b) => DL_COLORS[b.color].rank - DL_COLORS[a.color].rank);

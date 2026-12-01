@@ -35,6 +35,8 @@ python3 coach/coach_api.py profile --file /tmp/profile.md
 - `state.projects` — the user's projects `{name, cats: [categories], goal: {date, title} | null}`.
   Progress toward a project = its categories' tasks from the first logged one to the goal date.
 - Time zone: Asia/Bangkok. Use today's date in that zone.
+- Thai government holidays are in `HOLIDAYS` in `app.js` (the user works an office job on weekdays,
+  so a holiday is free time: plan more study/project or rest, and mention long weekends).
 
 ## Scheduled run (the 06:07 daily task)
 1. `get --days 21`. Read the profile first, then the last 7 days closely and the rest for trends.
