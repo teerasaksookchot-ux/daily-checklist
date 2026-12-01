@@ -78,10 +78,10 @@ project, review, rest, other). Ticked (done) tasks are never changed; dates olde
   repeating weekly schedule. Also applied to future days already saved for that weekday.
 - `{"op":"event_add","title","date","color":"red|yellow|green"}`, `{"op":"event_edit","match","title"?,"date"?,"color"?}`,
   `{"op":"event_done","match"}`, `{"op":"event_remove","match"}` — Upcoming events.
-Task or event? Something the user will **do** on a day (board games with friends, gym, a study
-block, an errand) is a **task** (`add`, use `rest` for leisure). Use an **event** only for a date
-to count down to or prepare for (exam, deadline, appointment, trip) or when the user says "event".
-Never add the same thing as both.
+Task or event? A one-off plan on a specific date (board games with friends, a doctor visit, a trip,
+an exam, a deadline) is an **event** (`event_add`): it shows in Upcoming events AND in that day's
+list, so never also add it as a task. Routine or repeated work (study blocks, gym, MMIT sessions)
+is a **task**.
 Prefer one-day ops for "this week" requests and template ops only when the user says "every week"
 or "from now on".
 

@@ -713,8 +713,13 @@ function renderDay(){
   const rel = relLabel(selected);
   $('#relDay').hidden = !rel; $('#relDay').textContent = rel;
 
+  // events on this day: the same items as Upcoming events, shown here too (not counted in progress)
+  const evs = state.deadlines.filter(x => x.date === selected).sort((a, b) => DL_COLORS[b.color].rank - DL_COLORS[a.color].rank);
+  $('#dayEvents').innerHTML = evs.map(x => `<li class="task evt ${x.done ? 'full' : ''}" data-ev="${esc(x.id)}" style="--dc:${DL_COLORS[x.color].c}">
+      <button class="check" data-act="evdone" aria-pressed="${!!x.done}" aria-label="Done: ${esc(x.title)}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+      <div class="body"><div class="title">${esc(x.title)}</div><span class="evtag"><i class="cdot"></i>Event · ${DL_COLORS[x.color].l}</span></div></li>`).join('');
   // fixed tasks
-  $('#tasks').innerHTML = d.tasks.length
+  $('#tasks').innerHTML = d.tasks.length || evs.length
     ? d.tasks.map(t => taskHTML(t, d.status[t.id], 'fixed')).join('')
     : '<li class="emptymsg">No scheduled tasks for this day</li>';
 
@@ -1379,6 +1384,11 @@ $('#dlForm').addEventListener('submit', e => {
     else state.deadlines.push({id: uid(), title, date, color, done: false});
   });
   closeDlForm();
+});
+$('#dayEvents').addEventListener('click', e => {
+  const b = e.target.closest('[data-act=evdone]'); if (!b) return;
+  const id = b.closest('[data-ev]').dataset.ev; const x = state.deadlines.find(y => y.id === id); if (!x) return;
+  commit(x.done ? null : `Done: ${x.title} 🎉`, () => { const y = state.deadlines.find(z => z.id === id); y.done = !y.done; });
 });
 $('#dlList').addEventListener('click', e => {
   if (e.target.closest('#dlMore')){ dlAll = !dlAll; return renderDeadlines(); }

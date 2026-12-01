@@ -359,3 +359,10 @@ textarea.journal{min-height:180px; line-height:1.5}
 .pcats button{display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); background:var(--surface2); border-radius:999px; padding:6px 12px; font-size:14px; color:var(--text)}
 .pcats button[aria-pressed=true]{border-color:var(--accent); background:var(--accent-soft); font-weight:600}
 .pcats i{width:10px; height:10px; border-radius:50%}
+
+/* events shown inside the day's list */
+.task.evt{position:relative; padding-left:10px}
+.task.evt::before{content:''; position:absolute; left:0; top:12px; bottom:12px; width:4px; border-radius:2px; background:var(--dc)}
+.evtag{display:inline-flex; align-items:center; gap:4px; font-size:13px; color:var(--muted)}
+#dayEvents:empty{display:none}
+#dayEvents + .tasks > .task:first-child{border-top:1px solid var(--line)}
