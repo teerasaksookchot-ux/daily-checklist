@@ -32,6 +32,8 @@ python3 coach/coach_api.py profile --file /tmp/profile.md
   record yet uses its weekday template.
 - `state.goals` — target sessions per week per category. `state.deadlines` — upcoming events
   `{title, date, color: red=important|yellow|green, done}`.
+- `state.projects` — the user's projects `{name, cats: [categories], goal: {date, title} | null}`.
+  Progress toward a project = its categories' tasks from the first logged one to the goal date.
 - Time zone: Asia/Bangkok. Use today's date in that zone.
 
 ## Every run
