@@ -363,17 +363,97 @@ function coachPlans(){
   (coach && Array.isArray(coach.messages) ? coach.messages : []).filter(Boolean).slice()
     .sort((x, y) => String(x.at || '').localeCompare(String(y.at || ''))).forEach(m => {
     String((m && m.body) || '').replace(PLAN_RE, (_, j) => {
-      try { const p = JSON.parse(j); if (p && typeof p.id === 'string' && p.days && typeof p.days === 'object') out.push(p); } catch (e) {}
+      try { const p = JSON.parse(j); if (p && typeof p.id === 'string' && ((p.days && typeof p.days === 'object') || Array.isArray(p.ops))) out.push(p); } catch (e) {}
       return '';
     });
   });
   return out;
 }
+/* General schedule edits from Claude: <!--plan {"id":"...","ops":[...]} --> (see coach/COACH.md, "Schedule changes").
+   Never touches a ticked task; history older than 7 days is left alone. */
+const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+function applyOps(ops){
+  const t = todayKey(), oldest = keyOf(addDays(fromKey(t), -7));
+  const okDate = k => typeof k === 'string' && KEY_RE.test(k) && k >= oldest;
+  const str = (v, n) => String(v == null ? '' : v).slice(0, n || 200);
+  const finder = m => { const q = str(m).toLowerCase(); return x => !!q && String(x.title || '').toLowerCase().includes(q); };
+  const mkTask = o => ({id: uid(), title: str(o.title), cat: CATS[o.cat] ? o.cat : 'other', min: str(o.min),
+    timer: Math.max(0, Math.min(180, Number(o.timer) || 0)), subs: Array.isArray(o.subs) ? o.subs.map(x => str(x)).slice(0, 12) : []});
+  const patch = (x, o) => {
+    if (o.title) x.title = str(o.title);
+    if (CATS[o.cat]) x.cat = o.cat;
+    if (o.min != null) x.min = str(o.min);
+    if (Array.isArray(o.subs)) x.subs = o.subs.map(y => str(y)).slice(0, 12);
+  };
+  const addTo = (k, task) => { const d = editDay(k); if (!d.tasks.some(x => x.title === task.title)) d.tasks.push(task); };
+  const takeFrom = (k, m) => { // remove an unticked matching task; returns it
+    const d = state.days[k] ? state.days[k] : (peekDay(k).tasks.some(finder(m)) ? editDay(k) : null);
+    const x = d && d.tasks.find(y => finder(m)(y) && !d.status[y.id]);
+    if (!x) return null;
+    d.tasks = d.tasks.filter(y => y !== x); delete d.sub[x.id];
+    return x;
+  };
+  const futureSame = wd => Object.keys(state.days).filter(k => k >= t && fromKey(k).getDay() === wd);
+  ops.slice(0, 60).forEach(o => {
+    if (!o || typeof o !== 'object') return;
+    const wd = Number(o.weekday), wdOk = Number.isInteger(wd) && wd >= 0 && wd <= 6;
+    switch (o.op){
+      case 'add': if (okDate(o.date) && o.title) addTo(o.date, mkTask(o)); break;
+      case 'remove': if (okDate(o.date)) takeFrom(o.date, o.match); break;
+      case 'move': {
+        if (!okDate(o.from) || !okDate(o.to)) break;
+        const x = takeFrom(o.from, o.match);
+        if (x){ const y = {...x, id: uid()}; patch(y, o); addTo(o.to, y); }
+        break;
+      }
+      case 'edit': {
+        if (!okDate(o.date)) break;
+        const d = state.days[o.date] ? state.days[o.date] : (peekDay(o.date).tasks.some(finder(o.match)) ? editDay(o.date) : null);
+        const x = d && d.tasks.find(y => finder(o.match)(y) && !d.status[y.id]);
+        if (x){ patch(x, o); if (Array.isArray(o.subs)) delete d.sub[x.id]; }
+        break;
+      }
+      case 'template_add': {
+        if (!wdOk || !o.title) break;
+        const task = mkTask(o);
+        if (!state.templates[wd].some(x => x.title === task.title)) state.templates[wd].push(task);
+        futureSame(wd).forEach(k => addTo(k, {...task}));
+        break;
+      }
+      case 'template_remove': {
+        if (!wdOk) break;
+        state.templates[wd] = state.templates[wd].filter(x => !finder(o.match)(x));
+        futureSame(wd).forEach(k => takeFrom(k, o.match));
+        break;
+      }
+      case 'template_edit': {
+        if (!wdOk) break;
+        state.templates[wd].filter(finder(o.match)).forEach(x => patch(x, o));
+        futureSame(wd).forEach(k => { const d = state.days[k]; d.tasks.filter(y => finder(o.match)(y) && !d.status[y.id]).forEach(y => patch(y, o)); });
+        break;
+      }
+      case 'event_add':
+        if (o.title && typeof o.date === 'string' && KEY_RE.test(o.date))
+          state.deadlines.push({id: uid(), title: str(o.title), date: o.date, color: DL_COLORS[o.color] ? o.color : 'yellow', done: false});
+        break;
+      case 'event_edit': {
+        const x = state.deadlines.find(y => !y.done && finder(o.match)(y)); if (!x) break;
+        if (o.title) x.title = str(o.title);
+        if (typeof o.date === 'string' && KEY_RE.test(o.date)) x.date = o.date;
+        if (DL_COLORS[o.color]) x.color = o.color;
+        break;
+      }
+      case 'event_done': { const x = state.deadlines.find(y => !y.done && finder(o.match)(y)); if (x) x.done = true; break; }
+      case 'event_remove': { const x = state.deadlines.find(y => !y.done && finder(o.match)(y)); if (x) state.deadlines = state.deadlines.filter(y => y !== x); break; }
+    }
+  });
+}
 function applyCoachPlans(){
   const todo = coachPlans().filter(p => !state.plans[p.id]);
   if (!todo.length) return;
-  commit(null, () => {
+  commit(null, () => { // no Undo toast: undo would un-mark the plan and it would re-apply on the next sync
     todo.forEach(p => {
+      if (Array.isArray(p.ops)){ applyOps(p.ops); state.plans[p.id] = 'applied'; return; }
       const match = t => String(t.title || '').toLowerCase().includes(String(p.match || 'MMIT').toLowerCase());
       Object.entries(p.days).forEach(([k, v]) => {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v) return;

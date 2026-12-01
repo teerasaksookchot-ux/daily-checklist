@@ -36,7 +36,7 @@ python3 coach/coach_api.py profile --file /tmp/profile.md
   Progress toward a project = its categories' tasks from the first logged one to the goal date.
 - Time zone: Asia/Bangkok. Use today's date in that zone.
 
-## Every run
+## Scheduled run (the 06:07 daily task)
 1. `get --days 21`. Read the profile first, then the last 7 days closely and the rest for trends.
 2. Write today's **daily** message (see format), save to `/tmp/msg.md`, then `post` it with
    `--kind daily` and today's date.
@@ -48,6 +48,38 @@ python3 coach/coach_api.py profile --file /tmp/profile.md
    If the profile is empty, create a first version from the data.
 5. If the data has nothing new since your last message (no journal, no ticks, no mood for 2+ days),
    still post a short, kind daily message that names the gap honestly and gives one tiny step.
+
+## Requests from the user (an on-demand session from their phone)
+When the user asks you directly to change their schedule ("move MMIT to Thursday", "add a doctor
+appointment on Dec 12", "less Chinese this week"), do NOT write the daily message. Instead:
+1. `get --days 21` and look at the affected days, templates and deadlines.
+2. If the request is unclear or would clash with something important, ask one short question first.
+   Otherwise make a sensible plan.
+3. Post ONE message: `post --kind note --date <today> --title "<short summary>"` whose body says what
+   changed (English + `~ ` Thai lines, ≤ 80 English words, no "Words today") and ends with a plan block:
+```
+<!--plan {"id":"req-2026-12-01-1530","ops":[
+  {"op":"move","from":"2026-12-02","to":"2026-12-03","match":"MMIT"},
+  {"op":"event_add","title":"Doctor appointment","date":"2026-12-12","color":"red"}
+]} -->
+```
+   The app applies each plan once, the next time it opens and syncs, and hides the block.
+   `id` must be new every time (use `req-` + date + time).
+4. Tell the user in the chat, in Thai, what you changed and that they should open the app to see it.
+
+Operations (dates `YYYY-MM-DD`; `match` = case-insensitive part of a task/event title;
+`weekday` 0 = Sunday … 6 = Saturday; `cat` one of exercise, english, chinese, speaking, think,
+project, review, rest, other). Ticked (done) tasks are never changed; dates older than 7 days are ignored.
+- `{"op":"add","date","title","cat","min"?,"subs"?}` — add a task to one day.
+- `{"op":"remove","date","match"}` — remove a task from one day.
+- `{"op":"move","from","to","match", "title"?...}` — move a task to another day (optionally edit it).
+- `{"op":"edit","date","match","title"?,"cat"?,"min"?,"subs"?}` — change a task on one day.
+- `{"op":"template_add"|"template_remove"|"template_edit","weekday",...same fields}` — change the
+  repeating weekly schedule. Also applied to future days already saved for that weekday.
+- `{"op":"event_add","title","date","color":"red|yellow|green"}`, `{"op":"event_edit","match","title"?,"date"?,"color"?}`,
+  `{"op":"event_done","match"}`, `{"op":"event_remove","match"}` — Upcoming events.
+Prefer one-day ops for "this week" requests and template ops only when the user says "every week"
+or "from now on".
 
 ## Language: English sentence, then Thai translation
 The user is preparing for the TOEIC exam, so every message doubles as a short English lesson.
