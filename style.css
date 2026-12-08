@@ -318,8 +318,21 @@ textarea.journal{min-height:180px; line-height:1.5}
 .coachmsg h3{margin:8px 0 2px}
 .reply{display:flex; gap:8px; align-items:flex-end; margin-top:12px; padding-top:12px; border-top:1px solid var(--line)}
 .reply textarea{flex:1; min-height:44px}
-.reply.sent{display:block}
-.reply.sent p{margin:0 0 2px; white-space:pre-wrap; overflow-wrap:anywhere; background:var(--accent-soft); border-radius:12px; padding:8px 12px}
+.coachseg{display:flex; justify-content:center; margin-bottom:12px}
+.seg .segdot{display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--danger); margin-left:5px; vertical-align:middle}
+.chatlog{display:flex; flex-direction:column; gap:10px}
+.chatlog:empty{display:none}
+.chatlog:empty + .reply, .chatlog:empty + .chatst{margin-top:0; padding-top:0; border-top:0}
+.bub{max-width:88%; border-radius:16px; padding:8px 12px; font-size:15px; overflow-wrap:anywhere}
+.bub.me{align-self:flex-end; background:var(--accent-soft); border-bottom-right-radius:4px}
+.bub.me p{margin:0; white-space:pre-wrap}
+.bub.coach{align-self:flex-start; background:var(--surface2); border-bottom-left-radius:4px}
+.bub .btitle{display:block; margin-bottom:2px}
+.bub .coachbody p:first-child{margin-top:0}
+.bub .coachbody p:last-child{margin-bottom:0}
+.bub .bt{display:block; font-size:11px; color:var(--muted); margin-top:4px}
+.bub.me .bt{text-align:right}
+.chatst{text-align:right; margin:6px 0 0}
 .coachmsg.weekly{border-color:var(--accent); background:var(--accent-soft)}
 .coachold{padding-bottom:4px}
 .coachold h3{margin:0 0 6px}

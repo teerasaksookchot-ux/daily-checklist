@@ -309,7 +309,12 @@ async function doSync(){
     const res = await fetch(sync.url, {method: 'POST', body: JSON.stringify({secret: sync.secret, state: JSON.parse(sent), wake: !!wake})});
     const data = await res.json();
     if (!data || !data.ok) throw new Error((data && data.error) || 'error');
-    if (wake){ wakeNext = false; wakeState[wake] = data.wake === 'sent' ? 'sent' : 'later'; if (view === 'coach') renderCoach(); }
+    if (wake){
+      wakeNext = false; wakeState[wake] = data.wake === 'sent' ? 'sent' : 'later';
+      if (view === 'coach') renderCoach();
+      // the coach usually answers within a few minutes: check back a few times
+      if (data.wake === 'sent') [60, 120, 180, 300].forEach(s => setTimeout(() => scheduleSync(0), s * 1000));
+    }
     if (data.state && valid(data.state)){
       const changedSince = JSON.stringify(state) !== sent;
       const before = JSON.stringify(state);
@@ -519,7 +524,7 @@ function renderCoachBits(){
 }
 function renderCoachToday(){
   const el = $('#coachToday');
-  const m = coachMsgs().find(x => x.date === todayKey() && x.kind !== 'weekly') || coachMsgs().find(x => x.date === todayKey());
+  const m = coachMsgs().find(x => x.date === todayKey() && x.kind === 'daily') || coachMsgs().find(x => x.date === todayKey() && x.kind === 'weekly');
   el.hidden = !m || selected !== todayKey();
   if (el.hidden) return;
   el.innerHTML = `<div class="sechead"><h3>☀︎ ${esc(m.title || KIND[m.kind] || 'From your coach')}</h3></div>
@@ -527,26 +532,56 @@ function renderCoachToday(){
     <button class="btn small" data-go="coach">Read in Coach</button>`;
 }
 $('#coachToday').addEventListener('click', e => { if (e.target.closest('[data-go]')) setView('coach'); });
+/* Coach tab: Plan (daily / weekly summaries) and Chat (notes, questions and your messages) */
+let coachTab = 'plan';
+const fmtDate = m => m.date && /^\d{4}-\d{2}-\d{2}$/.test(m.date) ? fromKey(m.date).toLocaleDateString(LOC, {weekday: 'short', day: 'numeric', month: 'short'}) : '';
+const fmtTime = at => { const d = new Date(at); return isNaN(d) ? '' : d.toLocaleString(LOC, {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}); };
+function askLines(m){ // the question just before the ask marker: its English line and the ~ Thai line under it
+  const b = String((m && m.body) || ''); const i = b.search(/<!--ask/); if (i < 0) return '';
+  const lines = b.slice(0, i).replace(PLAN_RE, '').split('\n').map(x => x.trim()).filter(Boolean);
+  const out = [];
+  while (lines.length && out.length < 3){ const l = lines.pop(); out.unshift(l); if (!/^~/.test(l)) break; }
+  return out.join('\n');
+}
+function chatItems(){
+  const fromCoach = coachMsgs().filter(m => m.kind === 'note' || askId(m)).map(m => ({who: 'coach', at: m.at || m.date || '', m}));
+  const mine = (state.replies || []).map(r => ({who: 'me', at: r.at || '', r}));
+  return fromCoach.concat(mine).sort((a, b) => String(a.at).localeCompare(String(b.at))).slice(-40);
+}
+function pendingAsk(chat){ // the newest coach question you haven't answered yet
+  const last = chat[chat.length - 1];
+  return last && last.who === 'coach' ? askId(last.m) : null;
+}
 function renderCoach(){
   const msgs = coachMsgs();
   if (msgs.length){ sync.seen = msgKey(msgs[0]); writeLS(SKEY, sync); $('#coachDot').hidden = true; }
-  const intro = !syncOn()
-    ? `<section class="card"><h3>Your coach</h3><div class="stack" style="margin-top:10px"><button class="btn primary" data-open="settings">Set up cloud sync</button></div></section>`
-    : !msgs.length
-    ? `<section class="card"><h3>Your coach</h3><p class="hint">No messages yet · next plan at 6:00</p></section>`
-    : '';
-  const fmtDate = m => m.date && /^\d{4}-\d{2}-\d{2}$/.test(m.date) ? fromKey(m.date).toLocaleDateString(LOC, {weekday: 'short', day: 'numeric', month: 'short'}) : '';
+  if (!syncOn()){
+    $('#coachList').innerHTML = `<section class="card"><h3>Your coach</h3><div class="stack" style="margin-top:10px"><button class="btn primary" data-open="settings">Set up cloud sync</button></div></section>`;
+    return;
+  }
+  const chat = chatItems();
+  const lastCoach = chat.filter(x => x.who === 'coach').pop();
+  if (coachTab === 'chat' && lastCoach && sync.seenChat !== msgKey(lastCoach.m)){ sync.seenChat = msgKey(lastCoach.m); writeLS(SKEY, sync); }
+  const chatNew = lastCoach && sync.seenChat !== msgKey(lastCoach.m);
+  const seg = `<div class="coachseg"><div class="seg" role="radiogroup" aria-label="Coach view">
+    <button role="radio" data-ct="plan" aria-checked="${coachTab === 'plan'}">Plan</button>
+    <button role="radio" data-ct="chat" aria-checked="${coachTab === 'chat'}">Chat${chatNew ? '<span class="segdot" aria-label="new"></span>' : ''}</button></div></div>`;
+  // keep the cursor in the message box when a sync re-renders the page
+  const focused = document.activeElement && document.activeElement.id === 'chatText';
+  $('#coachList').innerHTML = seg + (coachTab === 'chat' ? chatHTML(chat) : planHTML(msgs.filter(m => m.kind !== 'note'), pendingAsk(chat)));
+  if (focused){ const t = $('#chatText'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+}
+function planHTML(msgs, pend){
+  if (!msgs.length) return `<section class="card"><h3>Your coach</h3><p class="hint">No messages yet · next plan at 6:00</p></section>`;
   // one full card: the newest day's daily plan (falls back to the newest message); everything else folds
-  const first = msgs.length ? (msgs.find(m => m.date === msgs[0].date && m.kind === 'daily') || msgs[0]) : null;
-  // a newer note from the same day (e.g. the coach answering your reply) stays on top too
-  const top = !first ? [] : msgs[0] !== first && msgs[0].kind === 'note' && msgs[0].date === first.date ? [msgs[0], first] : [first];
-  const older = msgs.filter(m => !top.includes(m)).slice(0, 40);
-  $('#coachList').innerHTML = intro + top.map(m => `
+  const first = msgs.find(m => m.date === msgs[0].date && m.kind === 'daily') || msgs[0];
+  const older = msgs.filter(m => m !== first).slice(0, 40);
+  return [first].map(m => `
     <section class="card coachmsg ${m.kind === 'weekly' ? 'weekly' : ''}">
       <div class="cm-meta"><span class="badge ok">${esc(KIND[m.kind] || 'Note')}</span><span>${fmtDate(m)}</span></div>
       ${m.title ? `<h3>${esc(m.title)}</h3>` : ''}
       <div class="coachbody">${fmtBody(m.body)}</div>
-      ${replyBox(askId(m))}
+      ${pend && pend === askId(m) ? '<button class="btn small primary" data-ct="chat" style="margin-top:10px">Answer in Chat</button>' : ''}
     </section>`).join('') + (older.length ? `
     <section class="card coachold"><h3>Earlier</h3><ul class="nlist">${older.map(m => {
       const k = msgKey(m), open = openCoach.has(k);
@@ -561,34 +596,47 @@ function renderCoach(){
     }).join('')}</ul></section>` : '');
 }
 const openCoach = new Set();
-/* replies to the coach: saved in state.replies (synced), then the sync asks the server to wake the coach */
-const replyDrafts = {};
-let wakeNext = false, wakeState = {};
-function replyBox(ask){
-  if (!ask || !syncOn()) return '';
-  const r = (state.replies || []).filter(x => x.ask === ask).pop();
-  if (r){
-    const w = wakeState[ask];
-    const st = w === 'pending' ? 'Sending…' : w === 'sent' ? 'Sent ✓ · plan updates in a few minutes' : 'Sent ✓ · your coach reads it at 6:00';
-    return `<div class="reply sent"><p>${esc(r.text)}</p><span class="hint">${st}</span></div>`;
-  }
-  return `<form class="reply" data-ask="${esc(ask)}" autocomplete="off">
-    <textarea rows="2" placeholder="Reply to your coach…" aria-label="Reply to your coach">${esc(replyDrafts[ask] || '')}</textarea>
-    <button class="btn primary small" type="submit">Send</button></form>`;
+/* your messages: saved in state.replies (synced); the sync asks the server to wake the coach right away */
+let chatDraft = '', wakeNext = false, wakeState = {};
+function chatHTML(chat){
+  const log = chat.map(x => x.who === 'me'
+    ? `<div class="bub me"><p>${esc(x.r.text)}</p><span class="bt">${fmtTime(x.r.at)}</span></div>`
+    : x.m.kind === 'note'
+    ? `<div class="bub coach">${x.m.title ? `<b class="btitle">${esc(x.m.title)}</b>` : ''}<div class="coachbody">${fmtBody(x.m.body)}</div><span class="bt">${fmtTime(x.at)}</span></div>`
+    : `<div class="bub coach"><div class="coachbody">${fmtBody(askLines(x.m))}</div><span class="bt">${esc(KIND[x.m.kind] || '')} · ${fmtDate(x.m)}</span></div>`).join('');
+  const last = chat[chat.length - 1];
+  const w = last && last.who === 'me' ? wakeState[last.r.id] : null;
+  const st = !last || last.who !== 'me' ? ''
+    : w === 'pending' ? 'Sending…'
+    : w === 'sent' ? 'Sent ✓ · your coach replies in a few minutes'
+    : 'Sent ✓ · your coach reads it at 6:00';
+  return `<section class="card chat">
+    <div class="chatlog">${log}</div>
+    ${st ? `<p class="hint chatst">${st}</p>` : ''}
+    <form class="reply" id="chatForm" autocomplete="off">
+      <textarea id="chatText" rows="2" placeholder="Message your coach…" aria-label="Message your coach">${esc(chatDraft)}</textarea>
+      <button class="btn primary small" type="submit">Send</button></form>
+  </section>`;
 }
-$('#coachList').addEventListener('input', e => { const f = e.target.closest('form.reply'); if (f) replyDrafts[f.dataset.ask] = e.target.value; });
+$('#coachList').addEventListener('input', e => { if (e.target.id === 'chatText') chatDraft = e.target.value; });
 $('#coachList').addEventListener('submit', e => {
-  const f = e.target.closest('form.reply'); if (!f) return;
+  if (e.target.id !== 'chatForm') return;
   e.preventDefault();
-  const ask = f.dataset.ask, text = f.querySelector('textarea').value.trim();
+  const text = $('#chatText').value.trim();
   if (!text) return;
-  delete replyDrafts[ask];
-  wakeState[ask] = 'pending'; wakeNext = ask;
-  commit(null, () => { state.replies.push({id: uid(), ask, at: new Date().toISOString(), text: text.slice(0, 2000)}); state.replies = state.replies.slice(-30); });
+  chatDraft = '';
+  const id = uid();
+  wakeState[id] = 'pending'; wakeNext = id;
+  commit(null, () => {
+    state.replies.push({id, ask: pendingAsk(chatItems()), at: new Date().toISOString(), text: text.slice(0, 2000)});
+    state.replies = state.replies.slice(-60);
+  });
   renderCoach(); scheduleSync(0);
 });
 $('#coachList').addEventListener('click', e => {
   if (e.target.closest('[data-open]')) return $('#openSettings').click();
+  const t = e.target.closest('[data-ct]');
+  if (t){ coachTab = t.dataset.ct; renderCoach(); if (coachTab === 'chat') window.scrollTo(0, document.body.scrollHeight); return; }
   const b = e.target.closest('[data-cm]'); if (!b) return;
   const k = b.dataset.cm; openCoach.has(k) ? openCoach.delete(k) : openCoach.add(k); renderCoach();
 });
