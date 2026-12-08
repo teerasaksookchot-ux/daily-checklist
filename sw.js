@@ -1,5 +1,5 @@
 // Network-first so updates show up right away; falls back to cache when offline.
-const CACHE = 'checklist-v31';
+const CACHE = 'checklist-v32';
 const ASSETS = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

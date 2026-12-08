@@ -182,16 +182,17 @@ ul.subs li{margin:2px 0}
 .daybars button.nodata i{background:transparent}
 .daybars button.on i{background:var(--accent); outline:2px solid var(--accent); outline-offset:1px}
 .daybars button.future{pointer-events:none}
-.barwrap{position:relative; margin-top:12px}
+/* with a line: line band on top (levels on the left), shorter bars underneath */
+.barwrap{margin-top:12px}
 .barwrap .daybars{margin-top:0}
-.ylabels{bottom:1px}
-.barwrap.withline{padding-left:34px}
+.lineband{display:none; position:relative; height:96px; margin-bottom:10px}
+.barwrap.withline .lineband{display:block}
+.barwrap.withline .daybars{height:64px; margin-left:34px}
 .barwrap.withline + .axis{margin-left:34px}
-.barwrap.withline .daybars button i{opacity:.45}
-.lineover{position:absolute; top:0; bottom:1px; right:0; left:0; pointer-events:none}
-.barwrap.withline .lineover{left:34px}
+.lineover{position:absolute; top:0; bottom:0; right:0; left:34px; pointer-events:none}
 .lineover svg{position:absolute; inset:0; width:100%; height:100%; overflow:visible}
 .lineover line{stroke:var(--min); stroke-width:2.5; vector-effect:non-scaling-stroke; stroke-linecap:round}
+.lineover line.guide{stroke:var(--line); stroke-width:1}
 .lineover i{position:absolute; width:8px; height:8px; margin:0 0 -4px -4px; border-radius:50%; background:var(--min); box-shadow:0 0 0 2px var(--surface)}
 .ylabels{position:absolute; left:0; top:0; bottom:0; width:30px}
 .ylabels span{position:absolute; left:0; transform:translateY(50%); font-size:11px; line-height:1; color:var(--muted)}

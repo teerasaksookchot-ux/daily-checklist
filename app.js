@@ -1170,7 +1170,8 @@ function renderDayLine(keys){
   const pts = keys.map((k, i) => ({i, v: val(k)}));
   let segs = '';
   pts.forEach((p, j) => { const q = pts[j + 1]; if (p.v && q && q.v) segs += `<line x1="${x(p.i)}" y1="${100 - y(p.v)}" x2="${x(q.i)}" y2="${100 - y(q.v)}"/>`; });
-  $('#lineOver').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${segs}</svg>` +
+  const guides = levels.map((_, j) => `<line class="guide" x1="0" x2="100" y1="${100 - y(j + 1)}" y2="${100 - y(j + 1)}"/>`).join('');
+  $('#lineOver').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${guides}${segs}</svg>` +
     pts.filter(p => p.v).map(p => `<i style="left:${x(p.i)}%;bottom:${y(p.v)}%"></i>`).join('');
   $('#yLabels').innerHTML = levels.map((l, j) => `<span style="bottom:${y(j + 1)}%">${l}</span>`).join('');
 }
