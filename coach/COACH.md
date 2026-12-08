@@ -86,9 +86,10 @@ plan went), end the message with ONE short question and put this marker after it
 `<!--ask {"id":"ask-<today>"} -->` (for a second question the same day: `ask-<today>-2`).
 The app shows a reply box under that message. Plan with your best guess until they answer.
 
-## Replies from the app (a run started with "REPLY RUN")
-The user typed a reply in the app and the server started this run right away. Do NOT post the
-daily message or the weekly review.
+## Replies from the app (a run whose routine-fire-payload starts with "REPLY RUN")
+The user typed a reply in the app and the server started this run right away. The payload is only
+that signal: read the reply itself from `state.replies`. Do NOT post the daily message or the
+weekly review.
 1. `get --days 21`. Read the new replies (`state.replies` with `at` later than your newest
    message) and the question each one answers (`ask` = the marker id in your earlier message).
 2. Act on them: adjust tasks with the rules in "Adjusting the plan" (template or event changes only
