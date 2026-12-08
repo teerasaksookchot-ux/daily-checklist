@@ -80,6 +80,7 @@
 
       <label class="lbl">How are you feeling today?</label>
       <div class="moods" id="moods" role="radiogroup" aria-label="Today's mood"></div>
+      <div class="energy" id="energy" role="radiogroup" aria-label="Energy today"></div>
 
       <label class="lbl" for="note">Journal</label>
       <textarea id="note" class="journal" placeholder="Write in English or 中文…"></textarea>
@@ -292,6 +293,8 @@
     <p class="hint" id="edScope"></p>
     <label class="lbl" for="edName">Task name</label>
     <input type="text" id="edName" required>
+    <label class="lbl" for="edWhen">When</label>
+    <input type="text" id="edWhen" maxlength="120" placeholder="e.g. After dinner, at my desk">
     <label class="lbl" for="edCat">Category</label>
     <select id="edCat"></select>
     <div id="edPerWeekWrap">

@@ -148,6 +148,11 @@ ul.subs li{margin:2px 0}
 .add{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
 .add input{flex:1 1 100%; min-width:0}
 .add select{flex:1 1 auto; width:auto}
+.energy{display:flex; gap:6px; align-items:center; margin-top:8px}
+.energy span{font-size:14px; color:var(--muted); min-width:52px}
+.energy button{flex:1; min-height:36px; border:1px solid var(--line); background:var(--surface2); border-radius:10px; font-size:14px; color:var(--muted)}
+.energy button[aria-checked=true]{border-color:var(--accent); background:var(--accent-soft); color:var(--text); font-weight:600}
+.task .when{font-size:13px; color:var(--muted); margin-top:1px}
 .moods{display:flex; gap:6px; justify-content:space-between}
 .moods button{flex:1; min-height:48px; border:1px solid var(--line); background:var(--surface2); border-radius:12px; font-size:24px; padding:0; filter:grayscale(.7); opacity:.7}
 .moods button[aria-checked=true]{filter:none; opacity:1; border-color:var(--accent); background:var(--accent-soft); box-shadow:0 0 0 1px var(--accent) inset}

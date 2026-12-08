@@ -40,6 +40,7 @@ const MOODS = [
   {v:4, e:'🙂', l:'Good', c:'#7cbf6e'},
   {v:5, e:'😄', l:'Great', c:'#2f8a5f'}
 ];
+const ENERGY = [{v: 1, l: 'Low'}, {v: 2, l: 'OK'}, {v: 3, l: 'High'}];
 const T = (title, cat, min, timer, subs) => ({title, cat, min: min || '', timer: timer || 0, subs: subs || []});
 const CN_SUBS = ['Review vocab (recall before looking) 5 min', 'Review sentences / grammar 5 min', 'Write sentences with reviewed words 5 min'];
 const SPEAK_SUBS = ['Pick a topic from your journal', 'Record yourself 1–3 min (no reading)', 'Listen back and note what to improve', 'Say it again'];
@@ -220,6 +221,7 @@ function migrate(s){
   if (!s.presets || typeof s.presets !== 'object') s.presets = {};
   if (!s.plans || typeof s.plans !== 'object') s.plans = {};
   if (!Array.isArray(s.replies)) s.replies = [];
+  if (!s.planUndo || typeof s.planUndo !== 'object') s.planUndo = {};
   if (!Array.isArray(s.deadlines)) s.deadlines = [];
   s.deadlines.forEach(x => { if (!DL_COLORS[x.color]) x.color = 'red'; });
   Object.values(s.templates).forEach(l => l.forEach(fix));
@@ -406,10 +408,11 @@ function applyOps(ops){
   const okDate = k => typeof k === 'string' && KEY_RE.test(k) && k >= oldest;
   const str = (v, n) => String(v == null ? '' : v).slice(0, n || 200);
   const finder = m => { const q = str(m).toLowerCase(); return x => !!q && String(x.title || '').toLowerCase().includes(q); };
-  const mkTask = o => ({id: uid(), title: str(o.title), cat: CATS[o.cat] ? o.cat : 'other', min: str(o.min),
+  const mkTask = o => ({id: uid(), title: str(o.title), when: str(o.when, 120), cat: CATS[o.cat] ? o.cat : 'other', min: str(o.min),
     timer: Math.max(0, Math.min(180, Number(o.timer) || 0)), subs: Array.isArray(o.subs) ? o.subs.map(x => str(x)).slice(0, 12) : []});
   const patch = (x, o) => {
     if (o.title) x.title = str(o.title);
+    if (o.when != null) x.when = str(o.when, 120);
     if (CATS[o.cat]) x.cat = o.cat;
     if (o.min != null) x.min = str(o.min);
     if (Array.isArray(o.subs)) x.subs = o.subs.map(y => str(y)).slice(0, 12);
@@ -477,12 +480,64 @@ function applyOps(ops){
     }
   });
 }
+/* Undo a coach plan: before applying one, remember the task lists, weekdays and events it changes
+   (state.planUndo[id]); undoing puts those back, keeps your ticks, and marks the plan 'undone'. */
+function planSnapshot(){
+  const t = todayKey(), from = keyOf(addDays(fromKey(t), -7)), days = {};
+  for (let i = -7; i <= 60; i++){ const k = keyOf(addDays(fromKey(t), i)); days[k] = JSON.stringify((state.days[k] || peekDay(k)).tasks); }
+  Object.keys(state.days).forEach(k => { if (k >= from && !(k in days)) days[k] = JSON.stringify(state.days[k].tasks); });
+  return {days, tpl: JSON.stringify(state.templates), dl: JSON.stringify(state.deadlines)};
+}
+function planDiff(pre){
+  const u = {at: new Date().toISOString(), days: {}};
+  Object.keys(pre.days).forEach(k => { const d = state.days[k]; if (d && JSON.stringify(d.tasks) !== pre.days[k]) u.days[k] = JSON.parse(pre.days[k]); });
+  if (JSON.stringify(state.templates) !== pre.tpl) u.tpl = JSON.parse(pre.tpl);
+  if (JSON.stringify(state.deadlines) !== pre.dl){
+    const before = JSON.parse(pre.dl), ids = new Set(before.map(x => x.id));
+    u.dl = {added: state.deadlines.filter(x => !ids.has(x.id)).map(x => x.id),
+      before: before.filter(x => JSON.stringify(x) !== JSON.stringify(state.deadlines.find(y => y.id === x.id)))};
+  }
+  return Object.keys(u.days).length || u.tpl || u.dl ? u : null;
+}
+function undoPlan(id){
+  const u = state.planUndo && state.planUndo[id]; if (!u) return;
+  commit('Coach changes undone', () => {
+    Object.entries(u.days).forEach(([k, tasks]) => {
+      const d = editDay(k); d.tasks = tasks;
+      const ids = new Set(tasks.map(x => x.id));
+      Object.keys(d.status).forEach(x => { if (!ids.has(x)) delete d.status[x]; });
+      Object.keys(d.sub).forEach(x => { if (!ids.has(x)) delete d.sub[x]; });
+    });
+    if (u.tpl) state.templates = u.tpl;
+    if (u.dl){
+      state.deadlines = state.deadlines.filter(x => !u.dl.added.includes(x.id));
+      u.dl.before.forEach(x => { const i = state.deadlines.findIndex(y => y.id === x.id); if (i >= 0) state.deadlines[i] = x; else state.deadlines.push(x); });
+    }
+    state.plans[id] = 'undone'; delete state.planUndo[id];
+  });
+}
+const planIds = m => { const ids = []; String((m && m.body) || '').replace(PLAN_RE, (_, j) => { try { const p = JSON.parse(j); if (p && typeof p.id === 'string') ids.push(p.id); } catch (e) {} return ''; }); return ids; };
+function undoBtn(m){
+  const ids = planIds(m);
+  if (ids.some(id => state.planUndo && state.planUndo[id])) return `<button class="btn small" data-undo="${esc(ids.join(' '))}" style="margin-top:8px">Undo these changes</button>`;
+  return ids.some(id => state.plans[id] === 'undone') ? '<p class="hint">Changes undone</p>' : '';
+}
 function applyCoachPlans(){
   const todo = coachPlans().filter(p => !state.plans[p.id]);
   if (!todo.length) return;
-  commit(null, () => { // no Undo toast: undo would un-mark the plan and it would re-apply on the next sync
+  commit(null, () => { // no Undo toast: each plan has its own "Undo these changes" button in Coach
     todo.forEach(p => {
-      if (Array.isArray(p.ops)){ applyOps(p.ops); state.plans[p.id] = 'applied'; return; }
+      if (Array.isArray(p.ops)){
+        const pre = planSnapshot();
+        applyOps(p.ops); state.plans[p.id] = 'applied';
+        const u = planDiff(pre);
+        if (u){
+          state.planUndo[p.id] = u;
+          const keep = Object.entries(state.planUndo).sort((a, b) => String(b[1].at).localeCompare(String(a[1].at))).slice(0, 10);
+          state.planUndo = Object.fromEntries(keep);
+        }
+        return;
+      }
       const match = t => String(t.title || '').toLowerCase().includes(String(p.match || 'MMIT').toLowerCase());
       Object.entries(p.days).forEach(([k, v]) => {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v) return;
@@ -581,6 +636,7 @@ function planHTML(msgs, pend){
       <div class="cm-meta"><span class="badge ok">${esc(KIND[m.kind] || 'Note')}</span><span>${fmtDate(m)}</span></div>
       ${m.title ? `<h3>${esc(m.title)}</h3>` : ''}
       <div class="coachbody">${fmtBody(m.body)}</div>
+      ${undoBtn(m)}
       ${pend && pend === askId(m) ? '<button class="btn small primary" data-ct="chat" style="margin-top:10px">Answer in Chat</button>' : ''}
     </section>`).join('') + (older.length ? `
     <section class="card coachold"><h3>Earlier</h3><ul class="nlist">${older.map(m => {
@@ -602,7 +658,7 @@ function chatHTML(chat){
   const log = chat.map(x => x.who === 'me'
     ? `<div class="bub me"><p>${esc(x.r.text)}</p><span class="bt">${fmtTime(x.r.at)}</span></div>`
     : x.m.kind === 'note'
-    ? `<div class="bub coach">${x.m.title ? `<b class="btitle">${esc(x.m.title)}</b>` : ''}<div class="coachbody">${fmtBody(x.m.body)}</div><span class="bt">${fmtTime(x.at)}</span></div>`
+    ? `<div class="bub coach">${x.m.title ? `<b class="btitle">${esc(x.m.title)}</b>` : ''}<div class="coachbody">${fmtBody(x.m.body)}</div>${undoBtn(x.m)}<span class="bt">${fmtTime(x.at)}</span></div>`
     : `<div class="bub coach"><div class="coachbody">${fmtBody(askLines(x.m))}</div><span class="bt">${esc(KIND[x.m.kind] || '')} · ${fmtDate(x.m)}</span></div>`).join('');
   const last = chat[chat.length - 1];
   const w = last && last.who === 'me' ? wakeState[last.r.id] : null;
@@ -635,6 +691,8 @@ $('#coachList').addEventListener('submit', e => {
 });
 $('#coachList').addEventListener('click', e => {
   if (e.target.closest('[data-open]')) return $('#openSettings').click();
+  const ub = e.target.closest('[data-undo]');
+  if (ub){ ub.dataset.undo.split(' ').forEach(undoPlan); renderCoach(); return; }
   const t = e.target.closest('[data-ct]');
   if (t){ coachTab = t.dataset.ct; renderCoach(); if (coachTab === 'chat') window.scrollTo(0, document.body.scrollHeight); return; }
   const b = e.target.closest('[data-cm]'); if (!b) return;
@@ -793,6 +851,7 @@ function taskHTML(t, st, kind, extra){
       <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
     <div class="body">
       <div class="title">${esc(t.title)}</div>
+      ${t.when ? `<div class="when">↪ ${esc(t.when)}</div>` : ''}
       <div class="meta"><span class="chip"><i style="background:${c.color}"></i>${c.label}</span>
         ${t.timer ? `<span class="chip">⏱ ${t.timer} min</span>` : ''}
         ${extra || ''}
@@ -847,6 +906,8 @@ function renderDay(){
 
   $('#moods').innerHTML = MOODS.map(m =>
     `<button role="radio" aria-checked="${d.mood === m.v}" data-v="${m.v}" aria-label="${m.l}" title="${m.l}">${m.e}</button>`).join('');
+  $('#energy').innerHTML = '<span>Energy</span>' + ENERGY.map(x =>
+    `<button role="radio" aria-checked="${d.energy === x.v}" data-v="${x.v}">${x.l}</button>`).join('');
   if (document.activeElement !== $('#note')) $('#note').value = d.note || '';
   $('#reflectWrap').hidden = date.getDay() !== 0;
   if (document.activeElement !== $('#reflect')) $('#reflect').value = d.reflect || '';
@@ -1460,6 +1521,11 @@ $('#moods').addEventListener('click', e => {
   const v = Number(b.dataset.v);
   commit(null, () => { const d = editDay(selected); d.mood = d.mood === v ? 0 : v; });
 });
+$('#energy').addEventListener('click', e => {
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  const v = Number(b.dataset.v);
+  commit(null, () => { const d = editDay(selected); d.energy = d.energy === v ? 0 : v; });
+});
 
 let textTimer;
 function bindText(sel, field){
@@ -1543,6 +1609,7 @@ function openEditor(ctx){
     : ctx.scope === 'tpl' ? `${DOW_LONG[ctx.dow]} schedule · applies to days not yet ticked`
     : 'Shows every day until the weekly target is met';
   $('#edName').value = t.title;
+  $('#edWhen').value = t.when || '';
   $('#edCat').value = t.cat;
   $('#edMin').value = t.min || '';
   $('#edTimer').value = t.timer || 0;
@@ -1561,7 +1628,7 @@ $('#edForm').addEventListener('submit', e => {
   const ctx = edCtx; if (!ctx) return;
   const title = $('#edName').value.trim(); if (!title) return;
   const data = {
-    title, cat: $('#edCat').value, min: $('#edMin').value.trim(),
+    title, when: $('#edWhen').value.trim().slice(0, 120), cat: $('#edCat').value, min: $('#edMin').value.trim(),
     timer: Math.max(0, Math.min(180, parseInt($('#edTimer').value, 10) || 0)),
     subs: $('#edSubs').value.split('\n').map(s => s.trim()).filter(Boolean)
   };
