@@ -1127,6 +1127,7 @@ function renderStats(){
   }).join('');
   $('#dayAxis').innerHTML = `<span>1</span><span>${Math.ceil(allKeys.length / 2)}</span><span>${allKeys.length}</span>`;
   updateBarTip();
+  renderDayLine(allKeys);
 
   renderHabitWeek(); renderOverall();
 
@@ -1155,11 +1156,34 @@ function renderStats(){
       </div>`;
   }
 }
+/* energy or mood as a line over the completion bars; no line through days that weren't logged */
+let lineMode = readLS('dailyChecklist.line') || 'energy';
+function renderDayLine(keys){
+  $$('#lineMode button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.m === lineMode)));
+  const on = lineMode !== 'off';
+  $('#barWrap').classList.toggle('withline', on);
+  if (!on){ $('#lineOver').innerHTML = ''; $('#yLabels').innerHTML = ''; return; }
+  const levels = lineMode === 'energy' ? ENERGY.map(x => x.l) : MOODS.map(m => m.e);
+  const n = levels.length, y = v => 10 + (v - 1) / (n - 1) * 80; // % from the bottom
+  const val = k => { const d = state.days[k]; const v = d && (lineMode === 'energy' ? d.energy : d.mood); return v >= 1 && v <= n ? v : 0; };
+  const x = i => (i + .5) / keys.length * 100;
+  const pts = keys.map((k, i) => ({i, v: val(k)}));
+  let segs = '';
+  pts.forEach((p, j) => { const q = pts[j + 1]; if (p.v && q && q.v) segs += `<line x1="${x(p.i)}" y1="${100 - y(p.v)}" x2="${x(q.i)}" y2="${100 - y(q.v)}"/>`; });
+  $('#lineOver').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${segs}</svg>` +
+    pts.filter(p => p.v).map(p => `<i style="left:${x(p.i)}%;bottom:${y(p.v)}%"></i>`).join('');
+  $('#yLabels').innerHTML = levels.map((l, j) => `<span style="bottom:${y(j + 1)}%">${l}</span>`).join('');
+}
+$('#lineMode').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]'); if (!b) return;
+  lineMode = b.dataset.m; writeLS('dailyChecklist.line', lineMode);
+  renderDayLine(monthKeys(statMonth, false));
+});
 function updateBarTip(){
   $('#barTip').hidden = !barSel || !monthKeys(statMonth, false).includes(barSel);
   if ($('#barTip').hidden) return;
   const p = progress(barSel); const d = state.days[barSel];
-  const mood = d && d.mood ? ' · ' + MOODS[d.mood - 1].e : '';
+  const mood = (d && d.mood ? ' · ' + MOODS[d.mood - 1].e : '') + (d && d.energy ? ' · Energy ' + ENERGY[d.energy - 1].l : '');
   $('#barTip').textContent = `${fromKey(barSel).toLocaleDateString(LOC, {weekday: 'short', day: 'numeric', month: 'short'})} · ` +
     (p ? `${p.done}/${p.total} (${Math.round(p.done / p.total * 100)}%)` : 'not logged') + mood;
 }

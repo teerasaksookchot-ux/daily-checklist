@@ -159,9 +159,18 @@
     </section>
 
     <section class="card">
-      <h3 class="cardtitle">Completion per day</h3>
+      <div class="sechead">
+        <h3 class="cardtitle">Completion per day</h3>
+        <div class="seg" id="lineMode" role="radiogroup" aria-label="Line over the bars">
+          <button role="radio" data-m="energy">Energy</button><button role="radio" data-m="mood">Mood</button><button role="radio" data-m="off">Off</button>
+        </div>
+      </div>
       <p class="hint" id="barTip" hidden></p>
-      <div class="daybars" id="dayBars"></div>
+      <div class="barwrap" id="barWrap">
+        <div class="ylabels" id="yLabels"></div>
+        <div class="daybars" id="dayBars"></div>
+        <div class="lineover" id="lineOver" aria-hidden="true"></div>
+      </div>
       <div class="axis" id="dayAxis"></div>
     </section>
 
