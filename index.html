@@ -31,9 +31,9 @@
 
   <!-- ===== Today ===== -->
   <main id="view-today">
-    <section class="card banner" id="presetBanner" hidden aria-label="New plan"></section>
-    <section class="card coachcard" id="coachToday" hidden aria-label="From your coach"></section>
-    <section class="card" aria-label="Calendar">
+    <section class="card banner a-ban" id="presetBanner" hidden aria-label="New plan"></section>
+    <section class="card coachcard a-coach" id="coachToday" hidden aria-label="From your coach"></section>
+    <section class="card a-cal" aria-label="Calendar">
       <div class="calhead">
         <strong id="monthLabel"></strong>
         <div class="calnav">
@@ -45,7 +45,7 @@
       <div class="grid" id="grid"></div>
     </section>
 
-    <section class="card" aria-label="Upcoming events">
+    <section class="card a-upc" aria-label="Upcoming events">
       <div class="sechead"><h3>Upcoming events</h3><button class="btn small" id="dlAddToggle">+ Add</button></div>
       <form class="dlform" id="dlForm" hidden autocomplete="off">
         <input type="text" id="dlTitle" placeholder="e.g. Midterm exam, report due, doctor" aria-label="Event name">
@@ -56,7 +56,7 @@
       <ul class="dllist" id="dlList"></ul>
     </section>
 
-    <section class="card" aria-label="Tasks for the selected day">
+    <section class="card a-day" aria-label="Tasks for the selected day">
       <div class="dayhead">
         <h2><span id="dayTitle"></span><span class="rel" id="relDay" hidden></span><span class="rel hol" id="holDay" hidden></span></h2>
         <span class="count" id="dayCount"></span>
@@ -91,7 +91,7 @@
       </div>
     </section>
 
-    <section class="card" aria-label="This week">
+    <section class="card a-week" aria-label="This week">
       <div class="weekhead"><h3>This week</h3><span id="weekRange"></span></div>
       <div id="goals"></div>
       <div class="dots" id="activeDots"></div>

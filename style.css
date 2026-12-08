@@ -52,7 +52,7 @@ h3{font-size:16px; margin:0}
 .icon-btn svg{width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
 .hint{font-size:13px; color:var(--muted); margin:6px 0 0}
 label.lbl{display:block; font-size:14px; color:var(--muted); margin:14px 0 6px}
-input[type=text],input[type=search],input[type=date],input[type=number],select,textarea{
+input[type=text],input[type=url],input[type=password],input[type=search],input[type=date],input[type=number],select,textarea{
   background:var(--surface2); border:1px solid var(--line); border-radius:10px; padding:9px 10px; min-height:42px; width:100%; font-size:16px}
 textarea{resize:vertical; min-height:76px}
 .visually-hidden{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
@@ -371,3 +371,24 @@ textarea.journal{min-height:180px; line-height:1.5}
 .cell.hol .ring span{color:var(--danger); font-weight:600}
 .cell.hol.full .ring span{color:var(--ok-text)}
 .rel.hol{color:var(--danger); background:var(--danger-soft)}
+
+/* laptop / desktop: sidebar menu + two-column Today */
+@media (min-width:960px){
+  body{padding:24px 32px 40px 252px}
+  .wrap{max-width:1120px}
+  .tabbar{top:0; right:auto; width:220px; flex-direction:column; justify-content:flex-start; border-top:0; border-right:1px solid var(--line); padding:20px 12px}
+  .tabbar .in{display:flex; flex-direction:column; gap:4px; max-width:none}
+  .tab{display:flex; align-items:center; gap:12px; font-size:15px; padding:8px 14px; min-height:44px; border-radius:12px; text-align:left}
+  .tab:hover{background:var(--surface2)}
+  .tab[aria-current=page]{background:var(--accent-soft)}
+  .tab .tabdot{position:static; margin-left:auto}
+  #view-today{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:0 20px; align-items:start;
+    grid-template-areas:"ban ban" "coach day" "cal day" "upc day" "week day" ". day"; grid-template-rows:auto auto auto auto auto 1fr}
+  .a-ban{grid-area:ban} .a-coach{grid-area:coach} .a-cal{grid-area:cal} .a-upc{grid-area:upc} .a-week{grid-area:week}
+  .a-day{grid-area:day}
+  #view-stats, #view-notes, #view-projects, #view-coach{max-width:860px}
+  .overlay{align-items:center}
+  .sheet{border-radius:20px; max-height:86vh; padding-bottom:24px}
+  .toast, .pill{left:calc(50% + 110px); bottom:24px}
+  body.has-toast .pill{bottom:78px}
+}
