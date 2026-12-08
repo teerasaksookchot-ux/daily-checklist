@@ -788,21 +788,20 @@ function renderWeek(){
 }
 
 /* ================= render: stats ================= */
-function strength(cat){
+/* habits: weeks that met the weekly goal (a first week that started mid-week is skipped) */
+function habitWeeks(cat){
   const goal = state.goals[cat] || 0; const first = firstDay();
   if (!goal || !first) return null;
+  const count = wk => weekKeys(wk).filter(k => catsDone(k).has(cat)).length;
   const curStart = weekKeys(todayKey())[0];
-  let wk = weekKeys(first)[0]; let s = 0, cur = 0; const series = [];
-  while (wk <= curStart){
-    const n = weekKeys(wk).filter(k => catsDone(k).has(cat)).length;
-    const ratio = Math.min(n / goal, 1);
-    const partial = wk === curStart && ratio < 1;
-    if (wk === curStart) cur = n;
-    if (!partial) s = s * 0.65 + ratio * 0.35;
-    series.push({ratio, partial});
-    wk = keyOf(addDays(fromKey(wk), 7));
-  }
-  return {score: s, cur, goal, started: series.some(w => !w.partial), series: series.slice(-8)};
+  let wk = weekKeys(first)[0];
+  if (wk < first) wk = keyOf(addDays(fromKey(wk), 7));
+  const done = [];
+  while (wk < curStart){ done.push(Math.min(count(wk) / goal, 1)); wk = keyOf(addDays(fromKey(wk), 7)); }
+  const recent = done.slice(-7);
+  const cur = count(curStart);
+  return {goal, cur, met: recent.filter(r => r >= 1).length, weeks: recent.length,
+    series: [...recent.map(r => ({ratio: r, partial: false})), {ratio: Math.min(cur / goal, 1), partial: cur < goal}]};
 }
 
 function monthKeys(monthDate, clipToToday){
@@ -947,35 +946,14 @@ function renderStats(){
   $('#dayAxis').innerHTML = `<span>1</span><span>${Math.ceil(allKeys.length / 2)}</span><span>${allKeys.length}</span>`;
   updateBarTip();
 
-  // strength
-  const sc = GOAL_CATS.filter(c => state.goals[c] > 0).map(c => ({c, r: strength(c)})).filter(x => x.r);
-  $('#strengthList').innerHTML = sc.length ? sc.map(({c, r}) => `
+  // habits
+  const hs = GOAL_CATS.filter(c => state.goals[c] > 0).map(c => ({c, r: habitWeeks(c)})).filter(x => x.r);
+  $('#strengthList').innerHTML = hs.length ? hs.map(({c, r}) => `
     <div class="str"><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${catOf(c).color};margin-right:6px"></i>${catOf(c).label}</span>
-      <span class="wk ${r.cur >= r.goal ? 'up' : ''}">${r.cur}/${r.goal} this week</span>
-      <b>${r.started ? Math.round(r.score * 100) + '%' : '–'}</b>
-      <div class="spark" role="img" aria-label="Completion over the last 8 weeks">${r.series.map(w => `<i class="${w.partial ? 'partial' : ''}" style="height:${Math.max(w.ratio * 100, 8)}%"></i>`).join('')}</div>
+      <div class="spark" role="img" aria-label="Weekly goal, last ${r.series.length} weeks">${r.series.map(w => `<i class="${w.partial ? 'partial' : ''}" style="height:${Math.max(w.ratio * 100, 8)}%"></i>`).join('')}</div>
+      <span class="hmeta"><span class="${r.cur >= r.goal ? 'up' : ''}">This week ${r.cur}/${r.goal}</span>${r.weeks ? ` · Goal met ${r.met} of ${r.weeks} ${r.weeks === 1 ? 'week' : 'weeks'}` : ''}</span>
     </div>`).join('')
     : '<p class="hint">No data yet</p>';
-
-  // category table
-  const prev = new Date(statMonth.getFullYear(), statMonth.getMonth() - 1, 1);
-  const partialMonth = allKeys.length && allKeys[allKeys.length - 1] > tk;
-  const cutDay = partialMonth ? Number(tk.slice(8)) : 31;
-  const prevKeys = monthKeys(prev, true).filter(k => Number(k.slice(8)) <= cutDay);
-  const prevLabel = partialMonth ? `Last month 1–${Math.min(cutDay, new Date(prev.getFullYear(), prev.getMonth() + 1, 0).getDate())}` : 'Last month';
-  const weeks = keys.length / 7;
-  const cnt = (ks, c) => ks.filter(k => catsDone(k).has(c)).length;
-  const rows = Object.keys(CATS).filter(c => c !== 'rest').map(c => {
-    const n = cnt(keys, c), pn = cnt(prevKeys, c);
-    const goal = state.goals[c] || 0;
-    if (!n && !pn && !goal) return '';
-    const diff = n - pn;
-    const avg = weeks ? Math.min(n / weeks, 7) : 0;
-    const avgTxt = keys.length < 7 ? '–' : avg.toFixed(1);
-    return `<tr><td>${catOf(c).label}</td><td>${n}</td><td><span class="${goal && keys.length >= 7 && avg >= goal ? 'up' : ''}">${avgTxt}</span>${goal ? ' / ' + goal : ''}</td>
-      <td>${pn} <span class="${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${diff > 0 ? '▲' + diff : diff < 0 ? '▼' + -diff : ''}</span></td></tr>`;
-  }).join('');
-  $('#catTable').innerHTML = `<thead><tr><th>Category</th><th>This month (days)</th><th>Avg/week vs goal</th><th>${prevLabel}</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No data yet</td></tr>'}</tbody>`;
 
   // mood insight
   // bar chart: average % of tasks done per mood level — only days that have both a mood and tasks
