@@ -989,15 +989,22 @@ function renderStats(){
   if (both.length < 3){
     $('#moodInsight').innerHTML = `<p class="hint">${both.length}/3 days with mood + tasks</p>`;
   } else {
-    const groups = MOODS.map(m => {
+    // all five moods, best first; moods with no days show "–"
+    const groups = MOODS.slice().reverse().map(m => {
       const ks = both.filter(k => state.days[k].mood === m.v);
       return {m, n: ks.length, avg: ks.length ? Math.round(ks.reduce((a, k) => a + pct(k), 0) / ks.length * 100) : 0};
-    }).filter(g => g.n);
-    const label = groups.map(g => `${g.m.l}: ${g.avg}% done (${g.n} ${g.n === 1 ? 'day' : 'days'})`).join('; ');
+    });
+    const used = groups.filter(g => g.n);
+    const best = used[0], worst = used[used.length - 1];
+    const line = g => `${g.m.e} ${g.m.l} days: <b>${g.avg}%</b> done`;
+    const label = used.map(g => `${g.m.l}: ${g.avg}% done (${g.n} ${g.n === 1 ? 'day' : 'days'})`).join('; ');
     $('#moodInsight').innerHTML = `
+      <p class="msum">${used.length > 1 ? line(best) + ' · ' + line(worst) : line(best)}</p>
       <div class="mchart" role="img" aria-label="Average tasks done by mood. ${label}">
-        <div class="mplot">${groups.map(g => `<div class="mcol"><b style="bottom:${g.avg}%">${g.avg}%</b><i style="height:${Math.max(g.avg, 1.5)}%"></i></div>`).join('')}</div>
-        <div class="mx">${groups.map(g => `<span><em>${g.m.e}</em>${g.n}d</span>`).join('')}</div>
+        <div class="mplot">${groups.map(g => g.n
+          ? `<div class="mcol"><b style="bottom:${g.avg}%">${g.avg}%</b><i style="height:${Math.max(g.avg, 1.5)}%;background:${g.m.c}"></i></div>`
+          : `<div class="mcol empty"><b style="bottom:0">–</b></div>`).join('')}</div>
+        <div class="mx">${groups.map(g => `<span><em>${g.m.e}</em>${g.m.l}<br>${g.n}d</span>`).join('')}</div>
       </div>`;
   }
 }
