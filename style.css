@@ -316,6 +316,10 @@ textarea.journal{min-height:180px; line-height:1.5}
 .coachbody .tr{display:block; color:var(--muted); font-size:14px; line-height:1.5; margin-top:1px}
 .coachbody.clamp{max-height:9.5em; overflow:hidden; -webkit-mask-image:linear-gradient(#000 70%, transparent); mask-image:linear-gradient(#000 70%, transparent); margin-bottom:8px}
 .coachmsg h3{margin:8px 0 2px}
+.reply{display:flex; gap:8px; align-items:flex-end; margin-top:12px; padding-top:12px; border-top:1px solid var(--line)}
+.reply textarea{flex:1; min-height:44px}
+.reply.sent{display:block}
+.reply.sent p{margin:0 0 2px; white-space:pre-wrap; overflow-wrap:anywhere; background:var(--accent-soft); border-radius:12px; padding:8px 12px}
 .coachmsg.weekly{border-color:var(--accent); background:var(--accent-soft)}
 .coachold{padding-bottom:4px}
 .coachold h3{margin:0 0 6px}

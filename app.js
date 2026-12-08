@@ -219,6 +219,7 @@ function migrate(s){
   s.projects.forEach(x => { x.cats = x.cats.filter(c => CATS[c]); if (!x.goal || !/^\d{4}-\d{2}-\d{2}$/.test(x.goal.date || '')) x.goal = null; });
   if (!s.presets || typeof s.presets !== 'object') s.presets = {};
   if (!s.plans || typeof s.plans !== 'object') s.plans = {};
+  if (!Array.isArray(s.replies)) s.replies = [];
   if (!Array.isArray(s.deadlines)) s.deadlines = [];
   s.deadlines.forEach(x => { if (!DL_COLORS[x.color]) x.color = 'red'; });
   Object.values(s.templates).forEach(l => l.forEach(fix));
@@ -303,10 +304,12 @@ async function doSync(){
   if (navigator.onLine === false){ syncErr = 'Offline — will sync when you\'re back online'; renderSyncStatus(); return; }
   syncing = true; renderSyncStatus();
   const sent = JSON.stringify(state);
+  const wake = wakeNext;
   try {
-    const res = await fetch(sync.url, {method: 'POST', body: JSON.stringify({secret: sync.secret, state: JSON.parse(sent)})});
+    const res = await fetch(sync.url, {method: 'POST', body: JSON.stringify({secret: sync.secret, state: JSON.parse(sent), wake: !!wake})});
     const data = await res.json();
     if (!data || !data.ok) throw new Error((data && data.error) || 'error');
+    if (wake){ wakeNext = false; wakeState[wake] = data.wake === 'sent' ? 'sent' : 'later'; if (view === 'coach') renderCoach(); }
     if (data.state && valid(data.state)){
       const changedSince = JSON.stringify(state) !== sent;
       const before = JSON.stringify(state);
@@ -346,7 +349,7 @@ function coachMsgs(){
   return m.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.at || '').localeCompare(String(a.at || '')));
 }
 function fmtBody(text){
-  const lines = String(text || '').replace(PLAN_RE, '').split('\n');
+  const lines = String(text || '').replace(PLAN_RE, '').replace(ASK_RE, '').split('\n');
   let html = '', list = false;
   const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
   lines.forEach(raw => {
@@ -371,6 +374,13 @@ function fmtBody(text){
 /* A coach message can carry a plan: <!--plan {"id","title","match","task","days":{"YYYY-MM-DD":{"title","subs":[]} | {"remove":true}},"deadlines":[{"replace","title","date","color"}]} -->
    Each plan is applied once per account (state.plans[id]); it fills that day's matching task's subtasks and never touches ticked tasks. */
 const PLAN_RE = /<!--plan\s*([\s\S]*?)-->/g;
+/* A coach message that asks the user something carries <!--ask {"id":"ask-..."} --> and gets a reply box. */
+const ASK_RE = /<!--ask\s*([\s\S]*?)-->/g;
+function askId(m){
+  let id = null;
+  String((m && m.body) || '').replace(ASK_RE, (_, j) => { try { const a = JSON.parse(j); if (a && typeof a.id === 'string') id = a.id.slice(0, 80); } catch (e) {} return ''; });
+  return id;
+}
 function coachPlans(){
   const out = [];
   // oldest first, so a newer plan wins over an older one
@@ -528,13 +538,15 @@ function renderCoach(){
   const fmtDate = m => m.date && /^\d{4}-\d{2}-\d{2}$/.test(m.date) ? fromKey(m.date).toLocaleDateString(LOC, {weekday: 'short', day: 'numeric', month: 'short'}) : '';
   // one full card: the newest day's daily plan (falls back to the newest message); everything else folds
   const first = msgs.length ? (msgs.find(m => m.date === msgs[0].date && m.kind === 'daily') || msgs[0]) : null;
-  const top = first ? [first] : [];
-  const older = msgs.filter(m => m !== first).slice(0, 40);
+  // a newer note from the same day (e.g. the coach answering your reply) stays on top too
+  const top = !first ? [] : msgs[0] !== first && msgs[0].kind === 'note' && msgs[0].date === first.date ? [msgs[0], first] : [first];
+  const older = msgs.filter(m => !top.includes(m)).slice(0, 40);
   $('#coachList').innerHTML = intro + top.map(m => `
     <section class="card coachmsg ${m.kind === 'weekly' ? 'weekly' : ''}">
       <div class="cm-meta"><span class="badge ok">${esc(KIND[m.kind] || 'Note')}</span><span>${fmtDate(m)}</span></div>
       ${m.title ? `<h3>${esc(m.title)}</h3>` : ''}
       <div class="coachbody">${fmtBody(m.body)}</div>
+      ${replyBox(askId(m))}
     </section>`).join('') + (older.length ? `
     <section class="card coachold"><h3>Earlier</h3><ul class="nlist">${older.map(m => {
       const k = msgKey(m), open = openCoach.has(k);
@@ -549,6 +561,32 @@ function renderCoach(){
     }).join('')}</ul></section>` : '');
 }
 const openCoach = new Set();
+/* replies to the coach: saved in state.replies (synced), then the sync asks the server to wake the coach */
+const replyDrafts = {};
+let wakeNext = false, wakeState = {};
+function replyBox(ask){
+  if (!ask || !syncOn()) return '';
+  const r = (state.replies || []).filter(x => x.ask === ask).pop();
+  if (r){
+    const w = wakeState[ask];
+    const st = w === 'pending' ? 'Sending…' : w === 'sent' ? 'Sent ✓ · plan updates in a few minutes' : 'Sent ✓ · your coach reads it at 6:00';
+    return `<div class="reply sent"><p>${esc(r.text)}</p><span class="hint">${st}</span></div>`;
+  }
+  return `<form class="reply" data-ask="${esc(ask)}" autocomplete="off">
+    <textarea rows="2" placeholder="Reply to your coach…" aria-label="Reply to your coach">${esc(replyDrafts[ask] || '')}</textarea>
+    <button class="btn primary small" type="submit">Send</button></form>`;
+}
+$('#coachList').addEventListener('input', e => { const f = e.target.closest('form.reply'); if (f) replyDrafts[f.dataset.ask] = e.target.value; });
+$('#coachList').addEventListener('submit', e => {
+  const f = e.target.closest('form.reply'); if (!f) return;
+  e.preventDefault();
+  const ask = f.dataset.ask, text = f.querySelector('textarea').value.trim();
+  if (!text) return;
+  delete replyDrafts[ask];
+  wakeState[ask] = 'pending'; wakeNext = ask;
+  commit(null, () => { state.replies.push({id: uid(), ask, at: new Date().toISOString(), text: text.slice(0, 2000)}); state.replies = state.replies.slice(-30); });
+  renderCoach(); scheduleSync(0);
+});
 $('#coachList').addEventListener('click', e => {
   if (e.target.closest('[data-open]')) return $('#openSettings').click();
   const b = e.target.closest('[data-cm]'); if (!b) return;

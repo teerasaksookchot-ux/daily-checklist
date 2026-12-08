@@ -24,7 +24,8 @@
  *   4. Give the URL + COACH_SECRET to the Claude scheduled task (as a secret, not in the prompt).
  *
  * API (POST, body = JSON sent as text/plain):
- *   {secret, state?}                                  app sync  → {ok, state, coach}
+ *   {secret, state?, wake?}                           app sync  → {ok, state, coach, wake?}
+ *       wake: true = you replied to the coach; start a coach run now (see wakeCoach_)
  *   {coachSecret, action:'coach_get', days?}          Claude    → {ok, state, coach, profile}
  *   {coachSecret, action:'coach_post', message}       Claude    → {ok, count}
  *       message = {date:'YYYY-MM-DD', kind:'daily'|'weekly'|'note', title, body}
@@ -125,7 +126,46 @@ function appSync_(req) {
     merged.syncedAt = new Date().toISOString();
     writeText_('data', JSON.stringify(merged));
   }
-  return {ok: true, state: merged, coach: readJson_('coach')};
+  const res = {ok: true, state: merged, coach: readJson_('coach')};
+  if (req.wake === true) res.wake = wakeCoach_(); // after the save, so the coach sees the reply
+  return res;
+}
+
+/* ---------- wake the coach when you reply in the app ----------
+ * Script Properties (Project Settings > Script Properties), from the coach's API trigger on claude.ai:
+ *   ROUTINE_URL    — the trigger's URL (https://api.anthropic.com/…/fire)
+ *   ROUTINE_TOKEN  — its token (keep it secret; it can only start that one scheduled task)
+ *   ROUTINE_BETA   — optional: the anthropic-beta header value shown with the trigger
+ * Limits keep a leaked app key from burning your runs: one wake per minute, WAKE.perDay a day.
+ */
+const WAKE = {perDay: 8, gapMs: 60 * 1000, beta: 'experimental-cc-routine-2026-04-01',
+  text: 'REPLY RUN: the user just replied to you in the app. Follow the section "Replies from the app" in coach/COACH.md. Do not post the daily message or the weekly review in this run.'};
+
+function wakeCoach_() {
+  const props = PropertiesService.getScriptProperties();
+  const url = props.getProperty('ROUTINE_URL'), token = props.getProperty('ROUTINE_TOKEN');
+  if (!url || !token || !/^https:\/\/api\.anthropic\.com\//.test(url)) return 'not_configured';
+  const today = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd');
+  let log = {};
+  try { log = JSON.parse(props.getProperty('WAKE_LOG') || '{}'); } catch (err) {}
+  const n = log.day === today ? (log.n || 0) : 0;
+  if (n >= WAKE.perDay || Date.now() - (log.last || 0) < WAKE.gapMs) return 'limited';
+  props.setProperty('WAKE_LOG', JSON.stringify({day: today, n: n + 1, last: Date.now()}));
+  const r = UrlFetchApp.fetch(url, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: {Authorization: 'Bearer ' + token, 'anthropic-version': '2023-06-01', 'anthropic-beta': props.getProperty('ROUTINE_BETA') || WAKE.beta},
+    payload: JSON.stringify({text: WAKE.text})
+  });
+  const code = r.getResponseCode();
+  if (code >= 200 && code < 300) return 'sent';
+  console.error('wake failed: ' + code + ' ' + r.getContentText().slice(0, 300));
+  return 'error';
+}
+
+/** Run from the editor once after setting ROUTINE_URL / ROUTINE_TOKEN: starts one coach run and logs the result. */
+function testWake() {
+  PropertiesService.getScriptProperties().deleteProperty('WAKE_LOG');
+  Logger.log('wake: ' + wakeCoach_());
 }
 
 function coachGet_(req) {
