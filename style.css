@@ -179,14 +179,16 @@ ul.subs li{margin:2px 0}
 .daybars button.future{pointer-events:none}
 .axis{display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:4px}
 #barTip{min-height:19px}
-.str{display:grid; grid-template-columns:1fr 104px; gap:4px 10px; align-items:center; padding:9px 0; border-top:1px solid var(--line); font-size:15px}
-.str:first-child{border-top:0}
-.str .spark{justify-content:flex-end}
-.str .spark i{flex:0 0 10px}
-.str .hmeta{grid-column:1 / -1; font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums}
-.spark{display:flex; align-items:flex-end; gap:2px; height:26px}
-.spark i{flex:1; background:var(--accent); border-radius:2px 2px 0 0; min-height:2px; opacity:.9}
-.spark i.partial{opacity:.35}
+.hw,.ov{display:grid; gap:10px; align-items:center; padding:9px 0; border-top:1px solid var(--line); font-size:15px; font-variant-numeric:tabular-nums}
+.hw{grid-template-columns:1fr auto 52px}
+.hw .dots{margin:0; gap:5px; flex-wrap:nowrap}
+.hw b{text-align:right}
+.ov{grid-template-columns:1fr 72px 128px; color:var(--muted)}
+.ov > span:first-child{color:var(--text)}
+.ov b{color:var(--text)}
+.hw:first-child,.ov:first-child{border-top:0}
+#ovSub{margin:0 0 4px}
+.icon-btn:disabled{opacity:.35; cursor:default}
 .up{color:var(--ok)} .down{color:var(--danger)}
 .insight{font-size:14px; margin:6px 0}
 .insight b{font-variant-numeric:tabular-nums}

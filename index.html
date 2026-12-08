@@ -100,6 +100,28 @@
 
   <!-- ===== Stats ===== -->
   <main id="view-stats" hidden>
+    <section class="card">
+      <div class="calhead">
+        <strong id="hwLabel"></strong>
+        <div class="calnav">
+          <button class="icon-btn" id="hwPrev" aria-label="Previous week"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button class="icon-btn" id="hwNext" aria-label="Next week"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
+      </div>
+      <div id="hwList"></div>
+    </section>
+
+    <section class="card">
+      <div class="sechead">
+        <h3 class="cardtitle">Overall</h3>
+        <div class="seg" id="ovMode" role="radiogroup" aria-label="Range">
+          <button role="radio" data-m="month">Month</button><button role="radio" data-m="all">All time</button>
+        </div>
+      </div>
+      <p class="hint" id="ovSub"></p>
+      <div id="ovList"></div>
+    </section>
+
     <section class="card" id="lifeCard">
       <div class="sechead">
         <h3 class="cardtitle">Your life in weeks</h3>
@@ -140,11 +162,6 @@
       <p class="hint" id="barTip" hidden></p>
       <div class="daybars" id="dayBars"></div>
       <div class="axis" id="dayAxis"></div>
-    </section>
-
-    <section class="card">
-      <h3 class="cardtitle">Habits</h3>
-      <div id="strengthList"></div>
     </section>
 
     <section class="card">

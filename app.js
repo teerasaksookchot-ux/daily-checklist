@@ -788,21 +788,56 @@ function renderWeek(){
 }
 
 /* ================= render: stats ================= */
-/* habits: weeks that met the weekly goal (a first week that started mid-week is skipped) */
-function habitWeeks(cat){
-  const goal = state.goals[cat] || 0; const first = firstDay();
-  if (!goal || !first) return null;
-  const count = wk => weekKeys(wk).filter(k => catsDone(k).has(cat)).length;
-  const curStart = weekKeys(todayKey())[0];
-  let wk = weekKeys(first)[0];
-  if (wk < first) wk = keyOf(addDays(fromKey(wk), 7));
-  const done = [];
-  while (wk < curStart){ done.push(Math.min(count(wk) / goal, 1)); wk = keyOf(addDays(fromKey(wk), 7)); }
-  const recent = done.slice(-7);
-  const cur = count(curStart);
-  return {goal, cur, met: recent.filter(r => r >= 1).length, weeks: recent.length,
-    series: [...recent.map(r => ({ratio: r, partial: false})), {ratio: Math.min(cur / goal, 1), partial: cur < goal}]};
+/* habits: week view + overall totals (only counts what was done) */
+let habitWeek = null, ovMode = 'month';
+const habitCats = () => GOAL_CATS.filter(c => state.goals[c] > 0);
+const catDot = c => `<i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${catOf(c).color};margin-right:6px"></i>`;
+function renderHabitWeek(){
+  const cur = weekKeys(todayKey())[0];
+  if (!habitWeek || habitWeek > cur) habitWeek = cur;
+  const keys = weekKeys(habitWeek); const first = firstDay();
+  $('#hwLabel').textContent = habitWeek === cur ? `This week · ${fmtShort(keys[0])} – ${fmtShort(keys[6])}` : `${fmtShort(keys[0])} – ${fmtShort(keys[6])}`;
+  $('#hwNext').disabled = habitWeek >= cur;
+  $('#hwPrev').disabled = !first || keys[0] <= first;
+  const cats = habitCats();
+  $('#hwList').innerHTML = cats.length ? cats.map(c => {
+    const on = keys.map(k => catsDone(k).has(c)); const n = on.filter(Boolean).length; const g = state.goals[c];
+    return `<div class="hw"><span>${catDot(c)}${catOf(c).label}</span>
+      <span class="dots">${on.map(x => `<i class="${x ? 'on' : ''}"></i>`).join('')}</span>
+      <b class="${n >= g ? 'up' : ''}">${n}/${g}${n >= g ? ' ✓' : ''}</b></div>`;
+  }).join('') : '<p class="hint">No data yet</p>';
 }
+$('#hwPrev').onclick = () => { habitWeek = keyOf(addDays(fromKey(habitWeek), -7)); renderHabitWeek(); };
+$('#hwNext').onclick = () => { habitWeek = keyOf(addDays(fromKey(habitWeek), 7)); renderHabitWeek(); };
+
+function renderOverall(){
+  $$('#ovMode button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.m === ovMode)));
+  const first = firstDay(); const tk = todayKey();
+  if (!first){ $('#ovSub').textContent = ''; $('#ovList').innerHTML = '<p class="hint">No data yet</p>'; return; }
+  let from = first, to = tk, ms = '', me = '9999';
+  if (ovMode === 'month'){
+    const y = statMonth.getFullYear(), m = statMonth.getMonth();
+    ms = keyOf(new Date(y, m, 1)); me = keyOf(new Date(y, m + 1, 0));
+    from = ms > first ? ms : first; to = me < tk ? me : tk;
+  }
+  $('#ovSub').textContent = ovMode === 'month'
+    ? statMonth.toLocaleDateString(LOC, {month: 'long', year: 'numeric'})
+    : `Since ${fmtShort(first)}`;
+  const days = []; for (let k = from; k <= to; k = keyOf(addDays(fromKey(k), 1))) days.push(k);
+  // a week belongs to the month of its Thursday; a first week that started mid-week is skipped
+  const mondays = [];
+  for (let wk = weekKeys(first)[0]; wk <= tk; wk = keyOf(addDays(fromKey(wk), 7))){
+    const thu = keyOf(addDays(fromKey(wk), 3));
+    if (wk >= first && thu >= ms && thu <= me) mondays.push(wk);
+  }
+  const cats = habitCats();
+  $('#ovList').innerHTML = from > to || !cats.length ? '<p class="hint">No data yet</p>' : cats.map(c => {
+    const d = days.filter(k => catsDone(k).has(c)).length;
+    const w = mondays.filter(mk => weekKeys(mk).filter(k => catsDone(k).has(c)).length >= state.goals[c]).length;
+    return `<div class="ov"><span>${catDot(c)}${catOf(c).label}</span><span><b>${d}</b> ${d === 1 ? 'day' : 'days'}</span><span><b>${w}</b> ${w === 1 ? 'week' : 'weeks'} on goal</span></div>`;
+  }).join('');
+}
+$('#ovMode').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; ovMode = b.dataset.m; renderOverall(); });
 
 function monthKeys(monthDate, clipToToday){
   const y = monthDate.getFullYear(), m = monthDate.getMonth();
@@ -946,14 +981,7 @@ function renderStats(){
   $('#dayAxis').innerHTML = `<span>1</span><span>${Math.ceil(allKeys.length / 2)}</span><span>${allKeys.length}</span>`;
   updateBarTip();
 
-  // habits
-  const hs = GOAL_CATS.filter(c => state.goals[c] > 0).map(c => ({c, r: habitWeeks(c)})).filter(x => x.r);
-  $('#strengthList').innerHTML = hs.length ? hs.map(({c, r}) => `
-    <div class="str"><span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${catOf(c).color};margin-right:6px"></i>${catOf(c).label}</span>
-      <div class="spark" role="img" aria-label="Weekly goal, last ${r.series.length} weeks">${r.series.map(w => `<i class="${w.partial ? 'partial' : ''}" style="height:${Math.max(w.ratio * 100, 8)}%"></i>`).join('')}</div>
-      <span class="hmeta"><span class="${r.cur >= r.goal ? 'up' : ''}">This week ${r.cur}/${r.goal}</span>${r.weeks ? ` · Goal met ${r.met} of ${r.weeks} ${r.weeks === 1 ? 'week' : 'weeks'}` : ''}</span>
-    </div>`).join('')
-    : '<p class="hint">No data yet</p>';
+  renderHabitWeek(); renderOverall();
 
   // mood insight
   // bar chart: average % of tasks done per mood level — only days that have both a mood and tasks
